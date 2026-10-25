@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — GradeMate{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" class="auth-logo">
+      <h1 class="card-title" style="font-size: var(--font-size-xl); margin-bottom: var(--space-1);">Create an Account</h1>
+      <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Start tracking your GPA and semester credits</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="full_name" class="form-label required">Full Name</label>
+        <input type="text" id="full_name" name="full_name" class="form-control" placeholder="Alex Taylor" required>
+      </div>
+
+      <div class="form-group">
+        <label for="email" class="form-label required">College Email</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="alex@university.edu" required>
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label required">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="At least 8 characters" minlength="8" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: var(--space-2);">
+        Create Student Account
+      </button>
+    </form>
+
+    <div style="margin-top: var(--space-6); text-align: center; font-size: var(--font-size-xs); color: var(--color-text-muted);">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

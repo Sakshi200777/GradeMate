@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — GradeMate{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <!-- Sidebar Navigation -->
+  <aside class="app-sidebar">
+    <div class="sidebar-header">
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" width="28" height="28">
+        <span>GradeMate</span>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-title">Academic</span>
+      <a href="{{ url_for('dashboard.index') }}" class="nav-item active">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{{ url_for('landing.index') }}" class="nav-item">
+        <i data-lucide="log-out"></i>
+        <span>Exit to Home</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="app-main">
+    <header class="app-topbar">
+      <h2 style="font-size: var(--font-size-md);">Academic Overview</h2>
+      <div>
+        <a href="{{ url_for('landing.index') }}" class="btn btn-secondary btn-sm">Public Home</a>
+      </div>
+    </header>
+
+    <div class="app-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Welcome to GradeMate</h1>
+          <p class="page-subtitle">Your central academic management dashboard.</p>
+        </div>
+      </div>
+
+      <!-- Realistic Empty State -->
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <i data-lucide="folder-plus" style="width: 48px; height: 48px;"></i>
+        </div>
+        <h3 class="empty-state-title">No Semesters Recorded Yet</h3>
+        <p class="empty-state-desc">
+          Add your first semester or calculate provisional grades using the GPA calculator. Your cumulative GPA and trends will populate here once saved.
+        </p>
+        <div style="display: flex; justify-content: center; gap: var(--space-3);">
+          <a href="#" class="btn btn-primary">
+            <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+            Add First Semester
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

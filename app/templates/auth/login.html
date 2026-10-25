@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — GradeMate{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" class="auth-logo">
+      <h1 class="card-title" style="font-size: var(--font-size-xl); margin-bottom: var(--space-1);">Welcome Back</h1>
+      <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Sign in to manage your academic records</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="email" class="form-label required">College Email</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="student@university.edu" required>
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label required">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: var(--space-2);">
+        Sign In
+      </button>
+    </form>
+
+    <div style="margin-top: var(--space-6); text-align: center; font-size: var(--font-size-xs); color: var(--color-text-muted);">
+      Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

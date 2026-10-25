@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}GradeMate — Smart Academic Assistant for College Students{% endblock %}
+
+{% block body %}
+<div class="public-shell">
+  <!-- Public Top Navigation -->
+  <header class="public-header">
+    <div class="container public-header-inner">
+      <a href="{{ url_for('landing.index') }}" class="sidebar-brand" style="color: var(--color-brand-navy);">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" width="32" height="32">
+        <span>GradeMate</span>
+      </a>
+
+      <nav style="display: flex; align-items: center; gap: var(--space-4);">
+        <a href="#features" class="btn btn-ghost">Features</a>
+        <a href="#grading" class="btn btn-ghost">Grading Engine</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Sign In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Get Started</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <main>
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-badge">
+          <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
+          <span>Engineered for College Students & Academic Integrity</span>
+        </div>
+        <h1 class="hero-title">
+          Master Your Academic Trajectory with Precision GPA Tracking
+        </h1>
+        <p class="hero-desc">
+          Stop guessing your GPA. GradeMate provides credit-weighted SGPA and CGPA tracking, customizable grading schemes, and what-if semester planning without arbitrary formulas or fabricated metrics.
+        </p>
+        <div class="hero-actions">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+            Create Free Account
+            <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-lg">
+            View Live Demo
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Overview -->
+    <section id="features" class="features-section">
+      <div class="container">
+        <div style="text-align: center; margin-bottom: var(--space-12);">
+          <h2 style="font-size: var(--font-size-2xl); margin-bottom: var(--space-2);">Built for Rigorous Academic Tracking</h2>
+          <p style="color: var(--color-text-secondary); max-width: 540px; margin: 0 auto;">Everything you need to maintain pristine academic records throughout your degree.</p>
+        </div>
+
+        <div class="grid grid-cols-3">
+          <div class="feature-card">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="calculator" style="width: 22px; height: 22px;"></i>
+            </div>
+            <h3 style="font-size: var(--font-size-md);">Exact Decimal Calculations</h3>
+            <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+              Powered by Python's Decimal arithmetic engine. Zero floating-point rounding errors on credit-weighted averages.
+            </p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="sliders" style="width: 22px; height: 22px;"></i>
+            </div>
+            <h3 style="font-size: var(--font-size-md);">Configurable Schemes</h3>
+            <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+              Whether your university uses the Indian UGC 10-point CBCS scale, a US 4.0 scale, or percentage marks, GradeMate adapts.
+            </p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="compass" style="width: 22px; height: 22px;"></i>
+            </div>
+            <h3 style="font-size: var(--font-size-md);">What-If Academic Planner</h3>
+            <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+              Calculate the exact SGPA needed next semester to reach your target CGPA, backed by mathematical feasibility checks.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Public Footer -->
+  <footer class="public-footer">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-4);">
+      <div style="display: flex; align-items: center; gap: var(--space-2);">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" width="24" height="24">
+        <span style="font-weight: 600; color: #fff;">GradeMate</span>
+        <span style="font-size: var(--font-size-xs); color: #94a3b8; margin-left: var(--space-2);">© 2026 GradeMate. Unofficial Academic Tool.</span>
+      </div>
+      <div style="display: flex; gap: var(--space-6); font-size: var(--space-sm);">
+        <a href="#features" style="color: #94a3b8;">Features</a>
+        <a href="#grading" style="color: #94a3b8;">Grading Standards</a>
+        <a href="{{ url_for('landing.health') }}" style="color: #94a3b8;">System Health</a>
+      </div>
+    </div>
+  </footer>
+</div>
+{% endblock %}
