@@ -6,8 +6,66 @@ Defines environment-specific configuration classes following 12-factor principle
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def resolve_production_database_config():
+    """
+    Resolve hosted PostgreSQL connection URI and SQLAlchemy engine options.
+    Supports Vercel Marketplace Postgres, Neon, Supabase, Prisma Postgres, and pg8000 fallback.
+    """
+    database_url = (
+        os.getenv("DATABASE_URL_POOLED")
+        or os.getenv("DATABASE_URL")
+        or os.getenv("STORAGE_DATABASE_URL")
+        or os.getenv("POSTGRES_URL")
+        or os.getenv("STORAGE_POSTGRES_URL")
+        or os.getenv("POSTGRES_PRISMA_URL")
+        or os.getenv("STORAGE_POSTGRES_PRISMA_URL")
+        or os.getenv("NEON_DATABASE_URL")
+        or os.getenv("POSTGRES_URL_NON_POOLING")
+        or os.getenv("STORAGE_DATABASE_URL_UNPOOLED")
+        or os.getenv("STORAGE_POSTGRES_URL_NON_POOLING")
+    )
+
+    engine_options = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+    }
+
+    if not database_url:
+        fallback_db = (
+            Path("/tmp") / "grademate_prod.db"
+            if os.name != "nt"
+            else BASE_DIR / "instance" / "grademate.db"
+        )
+        return f"sqlite:///{fallback_db}", engine_options
+
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+    has_psycopg2 = False
+    try:
+        import psycopg2  # noqa: F401
+        has_psycopg2 = True
+    except ImportError:
+        has_psycopg2 = False
+
+    if not has_psycopg2 and database_url.startswith("postgresql://"):
+        # Pure-Python pg8000 fallback when native libpq/psycopg2 is absent
+        parsed = urlparse(database_url)
+        query_params = parse_qs(parsed.query, keep_blank_values=True)
+        sslmode = (query_params.pop("sslmode", ["require"])[0] or "require").lower()
+        query_params.pop("channel_binding", None)
+        query_params.pop("pgbouncer", None)
+        clean_query = urlencode(query_params, doseq=True)
+        database_url = urlunparse(parsed._replace(scheme="postgresql+pg8000", query=clean_query))
+        if sslmode != "disable":
+            engine_options["connect_args"] = {"ssl_context": True}
+
+    return database_url, engine_options
 
 
 class BaseConfig:
@@ -66,15 +124,10 @@ class ProductionConfig(BaseConfig):
 
     DEBUG = False
     TESTING = False
-    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "True").lower() in ("true", "1", "yes")
 
-    # Database URL must be explicitly set in production
-    database_url = os.getenv("DATABASE_URL")
-    if database_url and database_url.startswith("postgres://"):
-        # Fix legacy Heroku/Render URI scheme to modern SQLAlchemy format
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
-
-    SQLALCHEMY_DATABASE_URI = database_url
+    # Hosted Database URL (e.g. Neon, Supabase, Vercel Postgres, Prisma Postgres)
+    SQLALCHEMY_DATABASE_URI, SQLALCHEMY_ENGINE_OPTIONS = resolve_production_database_config()
 
 
 # Mapping of config names to configuration classes

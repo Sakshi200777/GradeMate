@@ -1,0 +1,288 @@
+{% extends "app_layout.html" %}
+
+{% set active_page = "semesters" %}
+{% block title %}{{ 'Add Semester' if action == 'new' else 'Edit Semester ' ~ semester.semester_number }} — GradeMate{% endblock %}
+{% block topbar_title %}{{ 'Add Semester' if action == 'new' else 'Edit Semester ' ~ semester.semester_number }}{% endblock %}
+
+{% block app_content %}
+<div class="page-header" style="margin-bottom: var(--space-6);">
+  <div>
+    <h1 class="page-title">{{ 'Record New Semester' if action == 'new' else 'Edit Semester ' ~ semester.semester_number }}</h1>
+    <p class="page-subtitle">Enter your course subjects and marks obtained. GradeMate calculates your exact percentage and SGPA automatically.</p>
+  </div>
+</div>
+
+<form method="POST" id="semesterForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-header">
+      <h3 class="card-title">1. Semester Information</h3>
+    </div>
+    <div class="card-body">
+      <div class="grid grid-cols-2" style="gap: var(--space-6);">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="semester_number" class="form-label required">Semester Number</label>
+          <input type="number" id="semester_number" name="semester_number" class="form-control" min="1" max="20" value="{{ semester.semester_number if semester else suggested_num }}" required>
+          <span class="form-help">Sequential number (e.g., 1 for 1st semester, 2 for 2nd)</span>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="academic_term" class="form-label">Academic Term / Name</label>
+          <input type="text" id="academic_term" name="academic_term" class="form-control" placeholder="e.g. Fall 2024, Semester 1 (2024-25)" value="{{ semester.academic_term if semester else '' }}">
+          <span class="form-help">Optional descriptive name for your transcript</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-header" style="justify-content: space-between;">
+      <div>
+        <h3 class="card-title">2. Course Subjects &amp; Marks</h3>
+        <p style="font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: 2px;">
+          Marks-Based Evaluation: <strong>SGPA = (Obtained / Max Marks) &times; {{ '10' if scale != 'us_4' else '4' }}</strong>
+        </p>
+      </div>
+
+      <!-- Live SGPA Floating Badge -->
+      <div style="display: flex; align-items: center; gap: var(--space-4); background: var(--color-bg-subtle); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-border-subtle);">
+        <div style="text-align: right;">
+          <span id="liveSgpaModeLabel" style="font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); display: block;">Live SGPA</span>
+          <span id="liveSgpaPreview" style="font-size: var(--font-size-lg); font-weight: 800; color: var(--color-brand-primary);">0.00</span>
+        </div>
+        <div style="border-left: 1px solid var(--color-border-subtle); padding-left: var(--space-3); text-align: right;">
+          <span style="font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); display: block;">Actual %</span>
+          <span id="livePctPreview" style="font-size: var(--font-size-md); font-weight: 700; color: #34d399;">0.00%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper" style="border: none; border-radius: 0;">
+      <table class="table" id="coursesTable">
+        <thead>
+          <tr>
+            <th style="width: 16%;">Course Code</th>
+            <th>Course Title <span style="color: var(--color-danger);">*</span></th>
+            <th style="width: 16%; text-align: center;">Marks Obtained</th>
+            <th style="width: 14%; text-align: center;">Max Marks</th>
+            <th style="width: 22%;">Grade Band (Auto)</th>
+            <th style="width: 8%; text-align: center;">Remove</th>
+          </tr>
+        </thead>
+        <tbody id="courseRowsContainer">
+          {% if semester and semester.subjects %}
+            {% for sub in semester.subjects %}
+              <tr class="course-row">
+                <td>
+                  <input type="text" name="course_code[]" class="form-control" placeholder="e.g. CS101" value="{{ sub.course_code or '' }}">
+                </td>
+                <td>
+                  <input type="text" name="course_name[]" class="form-control" placeholder="e.g. Data Structures" value="{{ sub.course_name }}" required>
+                </td>
+                <td>
+                  <input type="number" step="0.01" min="0" max="1000" name="marks_obtained[]" class="form-control course-marks-obt" placeholder="85" value="{{ ('%.0f'|format(sub.marks_obtained) if sub.marks_obtained % 1 == 0 else '%.1f'|format(sub.marks_obtained)) if sub.marks_obtained is not none else '' }}" style="text-align: center;">
+                </td>
+                <td>
+                  {% set mx_val = (sub.max_marks or 100)|float %}
+                  <input type="number" step="0.01" min="1" max="1000" name="max_marks[]" class="form-control course-max-marks" placeholder="100" value="{{ '%.0f'|format(mx_val) if mx_val % 1 == 0 else '%.1f'|format(mx_val) }}" style="text-align: center;">
+                </td>
+                <td>
+                  <select name="grade_letter[]" class="form-select course-grade">
+                    {% for opt in grade_options %}
+                      <option value="{{ opt.letter }}" {% if sub.grade_letter == opt.letter %}selected{% endif %}>
+                        {{ opt.letter }} ({{ opt.desc }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td style="text-align: center;">
+                  <button type="button" class="btn btn-ghost btn-sm remove-row-btn" title="Remove course" style="color: var(--color-danger);">
+                    <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <!-- Default 4 starter rows -->
+            {% for i in range(1, 5) %}
+              <tr class="course-row">
+                <td>
+                  <input type="text" name="course_code[]" class="form-control" placeholder="e.g. SUB10{{ i }}">
+                </td>
+                <td>
+                  <input type="text" name="course_name[]" class="form-control" placeholder="Course Title {{ i }}" required>
+                </td>
+                <td>
+                  <input type="number" step="0.01" min="0" max="1000" name="marks_obtained[]" class="form-control course-marks-obt" placeholder="85" style="text-align: center;">
+                </td>
+                <td>
+                  <input type="number" step="0.01" min="1" max="1000" name="max_marks[]" class="form-control course-max-marks" placeholder="100" value="100" style="text-align: center;">
+                </td>
+                <td>
+                  <select name="grade_letter[]" class="form-select course-grade">
+                    {% for opt in grade_options %}
+                      <option value="{{ opt.letter }}" {% if loop.index == 2 %}selected{% endif %}>
+                        {{ opt.letter }} ({{ opt.desc }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td style="text-align: center;">
+                  <button type="button" class="btn btn-ghost btn-sm remove-row-btn" title="Remove course" style="color: var(--color-danger);">
+                    <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer" style="justify-content: space-between;">
+      <button type="button" id="addRowBtn" class="btn btn-secondary">
+        <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+        <span>Add Another Course</span>
+      </button>
+
+      <div style="display: flex; gap: var(--space-3);">
+        <a href="{{ url_for('semesters.index') }}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          <i data-lucide="save" style="width: 16px; height: 16px;"></i>
+          <span>{{ 'Save Semester' if action == 'new' else 'Update Semester' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<template id="courseRowTemplate">
+  <tr class="course-row">
+    <td>
+      <input type="text" name="course_code[]" class="form-control" placeholder="e.g. CS105">
+    </td>
+    <td>
+      <input type="text" name="course_name[]" class="form-control" placeholder="Course Title" required>
+    </td>
+    <td>
+      <input type="number" step="0.5" min="0" max="1000" name="marks_obtained[]" class="form-control course-marks-obt" placeholder="85" style="text-align: center;">
+    </td>
+    <td>
+      <input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control course-max-marks" placeholder="100" value="100" style="text-align: center;">
+    </td>
+    <td>
+      <select name="grade_letter[]" class="form-select course-grade">
+        {% for opt in grade_options %}
+          <option value="{{ opt.letter }}" data-min-pct="{{ opt.min_pct }}">
+            {{ opt.letter }} ({{ opt.desc }})
+          </option>
+        {% endfor %}
+      </select>
+    </td>
+    <td style="text-align: center;">
+      <button type="button" class="btn btn-ghost btn-sm remove-row-btn" title="Remove course" style="color: var(--color-danger);">
+        <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+      </button>
+    </td>
+  </tr>
+</template>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const container = document.getElementById("courseRowsContainer");
+  const addBtn = document.getElementById("addRowBtn");
+  const template = document.getElementById("courseRowTemplate");
+  const liveSgpa = document.getElementById("liveSgpaPreview");
+  const liveSgpaModeLabel = document.getElementById("liveSgpaModeLabel");
+  const livePct = document.getElementById("livePctPreview");
+  const scaleMax = {{ 4.0 if scale == 'us_4' else 10.0 }};
+  const gradeOptionsList = {{ grade_options|tojson|safe }};
+
+  function resolveGradeLetterFromMarks(marksVal, maxVal) {
+    const m = Math.max(0, Math.min(maxVal, marksVal));
+    const pct = Math.round(((m / maxVal) * 100 + 1e-12) * 100) / 100;
+    for (const opt of gradeOptionsList) {
+      if ((opt.letter || "").toUpperCase() === "AB") continue;
+      if (pct >= Number(opt.min_pct || 0)) {
+        return opt.letter;
+      }
+    }
+    return "F";
+  }
+
+  function recalculateLivePreview(changedTarget = null) {
+    let totalMarksObtained = 0;
+    let totalMaxMarks = 0;
+
+    const rows = container.querySelectorAll(".course-row");
+    rows.forEach(row => {
+      const marksInput = row.querySelector(".course-marks-obt");
+      const maxInput = row.querySelector(".course-max-marks");
+      const gradeSelect = row.querySelector(".course-grade");
+
+      const rawMarks = marksInput ? marksInput.value.trim() : "";
+      const rawMax = maxInput ? maxInput.value.trim() : "100";
+      const marksVal = rawMarks !== "" && !isNaN(parseFloat(rawMarks)) ? Math.max(0, parseFloat(rawMarks)) : null;
+      const maxVal = rawMax !== "" && !isNaN(parseFloat(rawMax)) && parseFloat(rawMax) > 0 ? parseFloat(rawMax) : 100;
+
+      if (
+        changedTarget &&
+        (changedTarget.classList.contains("course-marks-obt") || changedTarget.classList.contains("course-max-marks")) &&
+        row.contains(changedTarget) &&
+        marksVal !== null &&
+        gradeSelect
+      ) {
+        gradeSelect.value = resolveGradeLetterFromMarks(marksVal, maxVal);
+      }
+
+      if (marksVal !== null) {
+        totalMarksObtained += Math.min(marksVal, maxVal);
+        totalMaxMarks += maxVal;
+      }
+    });
+
+    const pct = totalMaxMarks > 0 ? (Math.round(((totalMarksObtained / totalMaxMarks) * 100 + 1e-12) * 100) / 100) : 0;
+    const sgpa = totalMaxMarks > 0 ? (Math.round(((totalMarksObtained / totalMaxMarks) * scaleMax + 1e-12) * 100) / 100) : 0;
+
+    if (liveSgpa) {
+      liveSgpa.textContent = sgpa.toFixed(2);
+      liveSgpa.style.color = "var(--color-brand-primary)";
+    }
+    if (liveSgpaModeLabel) liveSgpaModeLabel.textContent = "Live SGPA (Marks-Based)";
+    if (livePct) livePct.textContent = `${pct.toFixed(2)}%`;
+  }
+
+  // Event delegation for live changes & removal
+  container.addEventListener("input", (e) => recalculateLivePreview(e.target));
+  container.addEventListener("change", (e) => recalculateLivePreview(e.target));
+
+  container.addEventListener("click", (e) => {
+    const removeBtn = e.target.closest(".remove-row-btn");
+    if (removeBtn) {
+      const rows = container.querySelectorAll(".course-row");
+      if (rows.length <= 1) {
+        alert("You must have at least one course row in the semester.");
+        return;
+      }
+      removeBtn.closest(".course-row").remove();
+      recalculateLivePreview();
+    }
+  });
+
+  // Add Row
+  addBtn.addEventListener("click", () => {
+    const clone = template.content.cloneNode(true);
+    container.appendChild(clone);
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+    recalculateLivePreview();
+  });
+
+  // Initial calculation
+  recalculateLivePreview();
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,524 @@
+{% extends "app_layout.html" %}
+
+{% set active_page = "planner" %}
+{% block title %}What-If Academic Planner — GradeMate{% endblock %}
+{% block topbar_title %}What-If Academic Planner{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in page-fluid-wrapper">
+  <div class="page-header" style="margin-bottom: var(--space-6); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 class="page-title" style="font-size: 1.75rem; font-weight: 800; color: #ffffff; margin: 0 0 4px 0;">What-If Academic Planner</h1>
+      <p class="page-subtitle" style="color: #94a3b8; font-size: 0.8125rem; margin: 0;">
+        Simulate future semester marks and calculate exact marks-based SGPA targets to hit your CGPA goals.
+      </p>
+    </div>
+    <span class="badge" style="background: rgba(139, 92, 246, 0.16); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.75rem; padding: 6px 14px; border-radius: 10px;">
+      {{ scale_title }}
+    </span>
+  </div>
+
+  <!-- Current Academic Data Summary Strip (Fetched directly from saved Semester Records) -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.5rem; margin-bottom: 2.25rem;">
+    <div class="card" style="padding: 1.25rem 1.375rem; background: rgba(16, 18, 42, 0.58); border: 1px solid rgba(168, 85, 247, 0.24); border-radius: 18px; box-shadow: 0 12px 28px rgba(4, 5, 18, 0.55);">
+      <div style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 4px;">Current CGPA</div>
+      <div style="display: flex; align-items: baseline; gap: 6px;">
+        <span id="kpiCurrentCgpa" style="font-size: 1.75rem; font-weight: 800; color: #ffffff;">{{ "%.2f"|format(current_cgpa) }}</span>
+        <span style="font-size: 0.75rem; font-weight: 700; color: #a78bfa;">/ {{ "%.1f"|format(scale_max) }}</span>
+      </div>
+      <div style="font-size: 0.6875rem; color: #64748b; margin-top: 4px;">Combined marks across semesters</div>
+    </div>
+
+    <div class="card" style="padding: 1.25rem 1.375rem; background: rgba(16, 18, 42, 0.58); border: 1px solid rgba(168, 85, 247, 0.24); border-radius: 18px; box-shadow: 0 12px 28px rgba(4, 5, 18, 0.55);">
+      <div style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 4px;">Completed Marks Obtained</div>
+      <div style="display: flex; align-items: baseline; gap: 6px;">
+        <span id="kpiMarksObtained" style="font-size: 1.75rem; font-weight: 800; color: #38bdf8;">{{ "%.1f"|format(current_marks_obtained) }}</span>
+        <span style="font-size: 0.75rem; color: #94a3b8;">marks</span>
+      </div>
+      <div style="font-size: 0.6875rem; color: #64748b; margin-top: 4px;">Cumulative marks earned</div>
+    </div>
+
+    <div class="card" style="padding: 1.25rem 1.375rem; background: rgba(16, 18, 42, 0.58); border: 1px solid rgba(168, 85, 247, 0.24); border-radius: 18px; box-shadow: 0 12px 28px rgba(4, 5, 18, 0.55);">
+      <div style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 4px;">Completed Maximum Marks</div>
+      <div style="display: flex; align-items: baseline; gap: 6px;">
+        <span id="kpiMaxMarks" style="font-size: 1.75rem; font-weight: 800; color: #c4b5fd;">{{ "%.0f"|format(current_max_marks) }}</span>
+        <span style="font-size: 0.75rem; color: #94a3b8;">max marks</span>
+      </div>
+      <div style="font-size: 0.6875rem; color: #64748b; margin-top: 4px;">CGPA = (Obtained / Max) &times; {{ "%.0f"|format(scale_max) }}</div>
+    </div>
+
+    <div class="card" style="padding: 1.25rem 1.375rem; background: rgba(16, 18, 42, 0.58); border: 1px solid rgba(168, 85, 247, 0.24); border-radius: 18px; box-shadow: 0 12px 28px rgba(4, 5, 18, 0.55);">
+      <div style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 4px;">Latest Semester SGPA</div>
+      <div style="display: flex; align-items: baseline; gap: 6px;">
+        <span style="font-size: 1.75rem; font-weight: 800; color: #34d399;">
+          {{ "%.2f"|format(latest_sgpa) if latest_sgpa is not none else "—" }}
+        </span>
+        {% if latest_sgpa is not none %}
+          <span style="font-size: 0.75rem; font-weight: 700; color: #a78bfa;">/ {{ "%.1f"|format(scale_max) }}</span>
+        {% endif %}
+      </div>
+      <div style="font-size: 0.6875rem; color: #64748b; margin-top: 4px;">Most recent semester performance</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2" style="gap: 2rem; align-items: start;">
+    <!-- Inputs Form with Instant Live Recalculation & Persistent Save/Edit -->
+    <div class="card" style="background: rgba(18, 20, 46, 0.58); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 20px; box-shadow: 0 16px 36px rgba(4, 5, 18, 0.55);">
+      <div class="card-header" style="border-bottom: 1px solid rgba(139, 92, 246, 0.2); padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 class="card-title" style="color: #ffffff; font-size: 1.1rem; font-weight: 700; margin: 0;">Projection Parameters</h3>
+          <div id="targetSavedTimestampRow" style="font-size: 0.7rem; color: #94a3b8; margin-top: 4px; {% if not saved_target %}display: none;{% endif %}">
+            Last saved: <span id="targetSavedTimestamp" style="color: #cbd5e1; font-weight: 600;">{{ saved_target.updated_at_display if saved_target else '' }}</span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          {% if current_user.is_authenticated %}
+          <span id="targetStatusBadge" class="badge" style="{% if saved_target %}background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);{% else %}background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3);{% endif %} font-weight: 700; font-size: 0.71875rem; border-radius: 8px; padding: 5px 10px;">
+            {{ 'Target Saved' if saved_target else 'Not Saved Yet' }}
+          </span>
+          {% endif %}
+          <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd; font-weight: 700; border: 1px solid rgba(139, 92, 246, 0.4); font-size: 0.71875rem; border-radius: 8px;">
+            {{ "%.1f"|format(scale_max) }} Scale
+          </span>
+        </div>
+      </div>
+      <div class="card-body" style="padding: 22px;">
+        <div id="targetSaveFeedback" role="status" aria-live="polite" style="display: none; margin-bottom: 16px; padding: 11px 14px; border-radius: 12px; font-size: 0.8125rem; font-weight: 600; align-items: center; gap: 8px;"></div>
+
+        <form method="POST" id="plannerForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <label for="current_marks_obtained" class="form-label required" style="font-weight: 600; color: #cbd5e1; font-size: 0.8125rem;">Current Total Marks Obtained</label>
+              <span id="marksObtValueTag" style="font-weight: 800; color: #38bdf8; font-size: 0.875rem;">{{ "%.1f"|format(current_marks_obtained) }}</span>
+            </div>
+            <input type="number" step="0.5" min="0" max="50000" id="current_marks_obtained" name="current_marks_obtained" class="form-control planner-param-input" value="{{ "%.1f"|format(current_marks_obtained) }}" {% if saved_target %}readonly{% endif %} style="background: {{ '#0f1228' if saved_target else '#141630' }}; border-color: {{ 'rgba(139, 92, 246, 0.22)' if saved_target else 'rgba(139, 92, 246, 0.35)' }}; color: #ffffff; border-radius: 10px; padding: 10px 14px;" required>
+            <span class="form-help" style="color: #94a3b8; font-size: 0.6875rem; margin-top: 4px; display: block;">Total marks obtained across completed semesters (CGPA: <strong id="cgpaValueTag" style="color: #c4b5fd;">{{ "%.2f"|format(current_cgpa) }}</strong>)</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <label for="current_max_marks" class="form-label required" style="font-weight: 600; color: #cbd5e1; font-size: 0.8125rem;">Current Maximum Total Marks</label>
+              <span id="maxMarksValueTag" style="font-weight: 800; color: #8b5cf6; font-size: 0.875rem;">{{ "%.0f"|format(current_max_marks) }}</span>
+            </div>
+            <input type="number" step="1" min="0" max="50000" id="current_max_marks" name="current_max_marks" class="form-control planner-param-input" value="{{ "%.0f"|format(current_max_marks) }}" {% if saved_target %}readonly{% endif %} style="background: {{ '#0f1228' if saved_target else '#141630' }}; border-color: {{ 'rgba(139, 92, 246, 0.22)' if saved_target else 'rgba(139, 92, 246, 0.35)' }}; color: #ffffff; border-radius: 10px; padding: 10px 14px;" required>
+            <span class="form-help" style="color: #94a3b8; font-size: 0.6875rem; margin-top: 4px; display: block;">Sum of maximum marks across all completed semesters</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <label for="target_cgpa" class="form-label required" style="font-weight: 600; color: #cbd5e1; font-size: 0.8125rem;">Target Cumulative CGPA</label>
+              <span id="targetValueTag" style="font-weight: 800; color: #fbbf24; font-size: 0.875rem;">{{ "%.2f"|format(target_cgpa) }}</span>
+            </div>
+            <input type="number" step="0.01" min="0" max="{{ "%.1f"|format(scale_max) }}" id="target_cgpa" name="target_cgpa" class="form-control planner-param-input" value="{{ "%.2f"|format(target_cgpa) }}" {% if saved_target %}readonly{% endif %} style="background: {{ '#0f1228' if saved_target else '#141630' }}; border-color: {{ 'rgba(139, 92, 246, 0.22)' if saved_target else 'rgba(139, 92, 246, 0.35)' }}; color: #ffffff; border-radius: 10px; padding: 10px 14px;" required>
+            <span class="form-help" style="color: #94a3b8; font-size: 0.6875rem; margin-top: 4px; display: block;">Target cumulative CGPA goal you aim to achieve (Max: {{ "%.1f"|format(scale_max) }})</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <label for="upcoming_max_marks" class="form-label required" style="font-weight: 600; color: #cbd5e1; font-size: 0.8125rem;">Upcoming Semester Maximum Marks</label>
+              <span id="upcomingValueTag" style="font-weight: 800; color: #c4b5fd; font-size: 0.875rem;">{{ "%.0f"|format(upcoming_max_marks) }}</span>
+            </div>
+            <input type="number" step="1" min="1" max="50000" id="upcoming_max_marks" name="upcoming_max_marks" class="form-control planner-param-input" value="{{ "%.0f"|format(upcoming_max_marks) }}" {% if saved_target %}readonly{% endif %} style="background: {{ '#0f1228' if saved_target else '#141630' }}; border-color: {{ 'rgba(139, 92, 246, 0.22)' if saved_target else 'rgba(139, 92, 246, 0.35)' }}; color: #ffffff; border-radius: 10px; padding: 10px 14px;" required>
+            <span class="form-help" style="color: #94a3b8; font-size: 0.6875rem; margin-top: 4px; display: block;">Maximum total marks in the upcoming semester (e.g., 400 or 500)</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% if current_user.is_authenticated %}
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="saveTargetBtn" class="btn btn-primary" style="flex: 1 1 180px; padding: 12px; border-radius: 12px; font-weight: 700; box-shadow: 0 4px 18px rgba(124, 58, 237, 0.45); display: {{ 'none' if saved_target else 'inline-flex' }}; justify-content: center; align-items: center; gap: 8px;">
+                  <i data-lucide="bookmark-check" style="width: 16px; height: 16px;"></i>
+                  <span>Save Target</span>
+                </button>
+
+                <button type="button" id="editTargetBtn" class="btn btn-primary" style="flex: 1 1 180px; padding: 12px; border-radius: 12px; font-weight: 700; background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(6, 182, 212, 0.85)); border: 1px solid rgba(168, 85, 247, 0.45); box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35); display: {{ 'inline-flex' if saved_target else 'none' }}; justify-content: center; align-items: center; gap: 8px;">
+                  <i data-lucide="pencil" style="width: 16px; height: 16px;"></i>
+                  <span>Edit Target</span>
+                </button>
+
+                <button type="button" id="saveChangesBtn" class="btn btn-primary" style="flex: 1 1 180px; padding: 12px; border-radius: 12px; font-weight: 700; box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35); background: linear-gradient(135deg, #10b981, #059669); border: none; display: none; justify-content: center; align-items: center; gap: 8px;">
+                  <i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i>
+                  <span>Save Changes</span>
+                </button>
+
+                <button type="button" id="cancelEditBtn" class="btn" style="flex: 0 1 auto; padding: 12px 16px; border-radius: 12px; font-weight: 600; background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); display: none; justify-content: center; align-items: center;">
+                  Cancel
+                </button>
+              </div>
+            {% else %}
+              <a href="{{ url_for('auth.login', next=url_for('planner.index')) }}" class="btn btn-primary" style="width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; display: inline-flex; justify-content: center; align-items: center; gap: 8px; text-decoration: none;">
+                <i data-lucide="log-in" style="width: 16px; height: 16px;"></i>
+                <span>Sign In to Save Target</span>
+              </a>
+            {% endif %}
+
+            <button type="submit" id="recalculateBtn" class="btn" style="width: 100%; padding: 11px; border-radius: 12px; font-weight: 600; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); display: inline-flex; justify-content: center; align-items: center; gap: 8px;">
+              <i data-lucide="calculator" style="width: 16px; height: 16px;"></i>
+              <span>Recalculate Required SGPA</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Feasibility Analysis Result Card -->
+    <div>
+      <div class="card animate-slide-up" id="plannerResultCard" style="background: rgba(18, 20, 46, 0.58); backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 20px; box-shadow: 0 16px 36px rgba(4, 5, 18, 0.55); border-top: 4px solid {{ '#10b981' if result and result.status == 'feasible' else '#06b6d4' if result and result.status == 'guaranteed' else '#ef4444' if result and result.status == 'impossible' else '#8b5cf6' }};">
+        <div class="card-header" style="justify-content: space-between; border-bottom: 1px solid rgba(139, 92, 246, 0.2); padding: 18px 22px;">
+          <h3 class="card-title" style="color: #ffffff; font-size: 1.1rem; font-weight: 700;">Feasibility Assessment</h3>
+          <span id="feasibilityBadge" class="badge {{ 'badge-success' if result and result.status == 'feasible' else 'badge-info' if result and result.status == 'guaranteed' else 'badge-danger' if result and result.status == 'impossible' else 'badge-primary' }}" style="font-weight: 700; font-size: 0.71875rem; padding: 6px 12px; border-radius: 8px;">
+            {% if result %}
+              {{ result.status_label|upper if result.status_label else result.status|upper }}
+            {% else %}
+              READY
+            {% endif %}
+          </span>
+        </div>
+        <div class="card-body" style="text-align: center; padding: var(--space-8) var(--space-6);">
+          <span style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; display: block; margin-bottom: var(--space-2);">
+            Required Upcoming SGPA ({{ "%.1f"|format(scale_max) }} Scale)
+          </span>
+
+          <div id="requiredSgpaDisplay" style="font-size: 3.8rem; font-weight: 800; color: {{ '#10b981' if result and result.status == 'feasible' else '#38bdf8' if result and result.status == 'guaranteed' else '#ef4444' if result and result.status == 'impossible' else '#8b5cf6' }}; line-height: 1; margin-bottom: var(--space-2); transition: color 300ms ease; letter-spacing: -0.02em;">
+            {% if result and result.required_sgpa is not none %}
+              {{ "%.2f"|format(result.required_sgpa) }}
+            {% else %}
+              —
+            {% endif %}
+          </div>
+          <div id="requiredMarksHint" style="font-size: 0.8125rem; color: #cbd5e1; font-weight: 600; margin-bottom: var(--space-4);">
+            {% if result and result.required_marks is not none %}
+              Required Marks: {{ "%.1f"|format(result.required_marks) }} / {{ "%.0f"|format(upcoming_max_marks) }}
+            {% endif %}
+          </div>
+
+          <!-- Comparative Progress Visualizer on 10-Point Scale -->
+          <div style="background: rgba(14, 15, 33, 0.7); padding: 16px; border-radius: 14px; border: 1px solid rgba(139, 92, 246, 0.2); margin-bottom: var(--space-4); text-align: left;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 8px; color: #cbd5e1;">
+              <span>Current: <strong id="visCurrent" style="color: #ffffff;">{{ "%.2f"|format(current_cgpa) }}</strong></span>
+              <span>Target: <strong id="visTarget" style="color: #fbbf24;">{{ "%.2f"|format(target_cgpa) }}</strong></span>
+              <span>Max Scale: <strong id="visMax" style="color: #c4b5fd;">{{ "%.1f"|format(scale_max) }}</strong></span>
+            </div>
+            <div class="progress-bar-container" style="height: 10px; background: rgba(255, 255, 255, 0.08); border-radius: 6px; overflow: hidden;">
+              <div id="visualProgressBar" class="progress-bar-fill" style="width: {{ (((current_cgpa|float) / scale_max) * 100)|round }}%; background: linear-gradient(90deg, #8b5cf6 0%, #06b6d4 100%); height: 100%; border-radius: 6px;"></div>
+            </div>
+          </div>
+
+          <p id="plannerMessage" style="font-size: 0.8125rem; color: #cbd5e1; max-width: 400px; margin: 0 auto; line-height: 1.6;">
+            {{ result.message if result else 'Adjust the parameters to analyze target feasibility.' }}
+          </p>
+        </div>
+
+        <div class="card-footer" style="background: rgba(12, 13, 28, 0.85); border-top: 1px solid rgba(139, 92, 246, 0.2); font-size: 0.71875rem; color: #94a3b8; line-height: 1.5; padding: 14px 20px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="info" style="width: 15px; height: 15px; color: #a855f7; flex-shrink: 0;"></i>
+            <span>Marks Formula: <code>ReqMarks = (Target / {{ "%.0f"|format(scale_max) }}) &times; (CurrMax + UpMax) &minus; CurrObt</code> &bull; <code>ReqSGPA = (ReqMarks / UpMax) &times; {{ "%.0f"|format(scale_max) }}</code></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const currentMarksInput = document.getElementById("current_marks_obtained");
+  const currentMaxInput = document.getElementById("current_max_marks");
+  const targetCgpaInput = document.getElementById("target_cgpa");
+  const upcomingMaxInput = document.getElementById("upcoming_max_marks");
+
+  const requiredDisplay = document.getElementById("requiredSgpaDisplay");
+  const requiredMarksHint = document.getElementById("requiredMarksHint");
+  const badgeDisplay = document.getElementById("feasibilityBadge");
+  const messageDisplay = document.getElementById("plannerMessage");
+  const cardElement = document.getElementById("plannerResultCard");
+  const maxScale = {{ scale_max }};
+  const visualBar = document.getElementById("visualProgressBar");
+  const csrfTokenInput = document.querySelector('#plannerForm input[name="csrf_token"]');
+  const kpiCurrentCgpa = document.getElementById("kpiCurrentCgpa");
+  const kpiMarksObtained = document.getElementById("kpiMarksObtained");
+  const kpiMaxMarks = document.getElementById("kpiMaxMarks");
+
+  const saveTargetBtn = document.getElementById("saveTargetBtn");
+  const editTargetBtn = document.getElementById("editTargetBtn");
+  const saveChangesBtn = document.getElementById("saveChangesBtn");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const targetStatusBadge = document.getElementById("targetStatusBadge");
+  const targetSavedTimestampRow = document.getElementById("targetSavedTimestampRow");
+  const targetSavedTimestamp = document.getElementById("targetSavedTimestamp");
+  const targetSaveFeedback = document.getElementById("targetSaveFeedback");
+
+  const inputs = [currentMarksInput, currentMaxInput, targetCgpaInput, upcomingMaxInput];
+  let savedTargetData = {{ saved_target|tojson if saved_target else 'null' }};
+  let isEditing = !savedTargetData;
+
+  function formatLocalTimestamp(isoString, fallbackDisplay) {
+    if (!isoString) return fallbackDisplay || "";
+    try {
+      const dt = new Date(isoString);
+      if (Number.isNaN(dt.getTime())) return fallbackDisplay || "";
+      return dt.toLocaleString(undefined, {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch (_) {
+      return fallbackDisplay || "";
+    }
+  }
+
+  function showFeedback(message, isSuccess) {
+    if (!targetSaveFeedback) return;
+    targetSaveFeedback.style.display = "flex";
+    if (isSuccess) {
+      targetSaveFeedback.style.background = "rgba(16, 185, 129, 0.14)";
+      targetSaveFeedback.style.border = "1px solid rgba(16, 185, 129, 0.45)";
+      targetSaveFeedback.style.color = "#6ee7b7";
+    } else {
+      targetSaveFeedback.style.background = "rgba(239, 68, 68, 0.14)";
+      targetSaveFeedback.style.border = "1px solid rgba(239, 68, 68, 0.45)";
+      targetSaveFeedback.style.color = "#fca5a5";
+    }
+    targetSaveFeedback.textContent = message;
+  }
+
+  function setStatusBadge(mode) {
+    if (!targetStatusBadge) return;
+    if (mode === "saved") {
+      targetStatusBadge.textContent = "Target Saved";
+      targetStatusBadge.style.background = "rgba(16, 185, 129, 0.16)";
+      targetStatusBadge.style.color = "#34d399";
+      targetStatusBadge.style.borderColor = "rgba(16, 185, 129, 0.4)";
+    } else if (mode === "unsaved") {
+      targetStatusBadge.textContent = "Unsaved Changes";
+      targetStatusBadge.style.background = "rgba(245, 158, 11, 0.16)";
+      targetStatusBadge.style.color = "#fbbf24";
+      targetStatusBadge.style.borderColor = "rgba(245, 158, 11, 0.45)";
+    } else {
+      targetStatusBadge.textContent = "Not Saved Yet";
+      targetStatusBadge.style.background = "rgba(148, 163, 184, 0.14)";
+      targetStatusBadge.style.color = "#cbd5e1";
+      targetStatusBadge.style.borderColor = "rgba(148, 163, 184, 0.3)";
+    }
+  }
+
+  function hasModifiedFromSaved() {
+    if (!savedTargetData) return true;
+    const approxEq = (a, b) => Math.abs((parseFloat(a) || 0) - (parseFloat(b) || 0)) < 0.005;
+    return !(
+      approxEq(currentMarksInput.value, savedTargetData.current_marks_obtained) &&
+      approxEq(currentMaxInput.value, savedTargetData.current_max_marks) &&
+      approxEq(targetCgpaInput.value, savedTargetData.target_cgpa) &&
+      approxEq(upcomingMaxInput.value, savedTargetData.upcoming_max_marks)
+    );
+  }
+
+  function setInputsLocked(locked) {
+    inputs.forEach(inp => {
+      if (!inp) return;
+      inp.readOnly = locked;
+      inp.style.background = locked ? "#0f1228" : "#141630";
+      inp.style.borderColor = locked ? "rgba(139, 92, 246, 0.22)" : "rgba(139, 92, 246, 0.48)";
+    });
+  }
+
+  function updateButtonStates() {
+    if (!saveTargetBtn || !editTargetBtn || !saveChangesBtn || !cancelEditBtn) return;
+    if (!savedTargetData) {
+      saveTargetBtn.style.display = "inline-flex";
+      editTargetBtn.style.display = "none";
+      saveChangesBtn.style.display = "none";
+      cancelEditBtn.style.display = "none";
+      setInputsLocked(false);
+    } else if (isEditing) {
+      saveTargetBtn.style.display = "none";
+      editTargetBtn.style.display = "none";
+      saveChangesBtn.style.display = "inline-flex";
+      cancelEditBtn.style.display = "inline-flex";
+      setInputsLocked(false);
+    } else {
+      saveTargetBtn.style.display = "none";
+      editTargetBtn.style.display = "inline-flex";
+      saveChangesBtn.style.display = "none";
+      cancelEditBtn.style.display = "none";
+      setInputsLocked(true);
+    }
+  }
+
+  function syncTimestampDisplay() {
+    if (!targetSavedTimestampRow || !targetSavedTimestamp) return;
+    if (savedTargetData && (savedTargetData.updated_at_iso || savedTargetData.updated_at_display)) {
+      targetSavedTimestampRow.style.display = "block";
+      targetSavedTimestamp.textContent = formatLocalTimestamp(
+        savedTargetData.updated_at_iso,
+        savedTargetData.updated_at_display
+      );
+    }
+  }
+
+  function liveCalculate() {
+    const currObt = Math.max(0, parseFloat(currentMarksInput.value) || 0);
+    const currMax = Math.max(0, parseFloat(currentMaxInput.value) || 0);
+    const target = parseFloat(targetCgpaInput.value) || 0;
+    const upMax = parseFloat(upcomingMaxInput.value) || 0;
+
+    const cgpaCurr = currMax > 0 ? (currObt / currMax) * maxScale : 0;
+
+    document.getElementById("marksObtValueTag").textContent = currObt.toFixed(1);
+    document.getElementById("maxMarksValueTag").textContent = currMax.toFixed(0);
+    document.getElementById("cgpaValueTag").textContent = cgpaCurr.toFixed(2);
+    document.getElementById("targetValueTag").textContent = target.toFixed(2);
+    document.getElementById("upcomingValueTag").textContent = upMax.toFixed(0);
+
+    if (kpiCurrentCgpa) kpiCurrentCgpa.textContent = cgpaCurr.toFixed(2);
+    if (kpiMarksObtained) kpiMarksObtained.textContent = currObt.toFixed(1);
+    if (kpiMaxMarks) kpiMaxMarks.textContent = currMax.toFixed(0);
+
+    document.getElementById("visCurrent").textContent = cgpaCurr.toFixed(2);
+    document.getElementById("visTarget").textContent = target.toFixed(2);
+    if (visualBar) {
+      const pct = Math.min(100, Math.max(0, (cgpaCurr / maxScale) * 100));
+      visualBar.style.width = `${pct}%`;
+    }
+
+    if (upMax <= 0) {
+      badgeDisplay.className = "badge badge-neutral";
+      badgeDisplay.textContent = "INVALID";
+      requiredDisplay.textContent = "—";
+      requiredDisplay.style.color = "#94a3b8";
+      if (requiredMarksHint) requiredMarksHint.textContent = "";
+      cardElement.style.borderTopColor = "#64748b";
+      messageDisplay.textContent = "Upcoming semester maximum marks must be greater than zero.";
+      return;
+    }
+
+    const totalProjectedMax = currMax + upMax;
+    const requiredTotalMarks = (target / maxScale) * totalProjectedMax;
+    const requiredUpcomingMarks = requiredTotalMarks - currObt;
+    const requiredSgpa = (requiredUpcomingMarks / upMax) * maxScale;
+    const reqFormatted = requiredSgpa.toFixed(2);
+    const reqMarksFormatted = Math.max(0, requiredUpcomingMarks).toFixed(1);
+
+    if (requiredUpcomingMarks > upMax) {
+      badgeDisplay.className = "badge badge-danger";
+      badgeDisplay.textContent = "NOT ACHIEVABLE";
+      cardElement.style.borderTopColor = "#ef4444";
+      requiredDisplay.style.color = "#ef4444";
+      requiredDisplay.textContent = reqFormatted;
+      if (requiredMarksHint) requiredMarksHint.textContent = `Required Marks: ${requiredUpcomingMarks.toFixed(1)} / ${upMax.toFixed(0)} (Exceeds Maximum)`;
+      messageDisplay.textContent = `Target Not Achievable within one semester on a ${maxScale.toFixed(1)}-point scale. Reaching ${target.toFixed(2)} CGPA would require ${requiredUpcomingMarks.toFixed(1)} marks (SGPA ${reqFormatted}), which exceeds upcoming max marks of ${upMax.toFixed(0)}.`;
+    } else if (requiredUpcomingMarks <= 0 || (cgpaCurr >= target && currMax > 0 && requiredUpcomingMarks <= 0)) {
+      badgeDisplay.className = "badge badge-info";
+      badgeDisplay.textContent = "TARGET ALREADY ACHIEVED";
+      cardElement.style.borderTopColor = "#06b6d4";
+      requiredDisplay.style.color = "#38bdf8";
+      requiredDisplay.textContent = "0.00";
+      if (requiredMarksHint) requiredMarksHint.textContent = `Required Marks: 0.0 / ${upMax.toFixed(0)}`;
+      messageDisplay.textContent = `Target Already Achieved! Your accumulated marks (${currObt.toFixed(1)} / ${currMax.toFixed(0)}) keep you at or above ${target.toFixed(2)} CGPA.`;
+    } else {
+      badgeDisplay.className = "badge badge-success";
+      badgeDisplay.textContent = "TARGET ACHIEVABLE";
+      cardElement.style.borderTopColor = "#10b981";
+      requiredDisplay.style.color = "#10b981";
+      requiredDisplay.textContent = reqFormatted;
+      if (requiredMarksHint) requiredMarksHint.textContent = `Required Marks: ${reqMarksFormatted} / ${upMax.toFixed(0)}`;
+      messageDisplay.textContent = `Target Achievable! You need ${reqMarksFormatted} / ${upMax.toFixed(0)} marks (SGPA ${reqFormatted}) in the upcoming semester to achieve ${target.toFixed(2)} CGPA.`;
+    }
+  }
+
+  async function persistTarget(triggerButton) {
+    const payload = {
+      current_marks_obtained: currentMarksInput.value,
+      current_max_marks: currentMaxInput.value,
+      target_cgpa: targetCgpaInput.value,
+      upcoming_max_marks: upcomingMaxInput.value
+    };
+    const originalDisabled = triggerButton ? triggerButton.disabled : false;
+    if (triggerButton) triggerButton.disabled = true;
+
+    try {
+      const resp = await fetch("{{ url_for('planner.save_target') }}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+          "X-CSRFToken": csrfTokenInput ? csrfTokenInput.value : ""
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        showFeedback((data && data.message) || "Unable to save academic target. Please check your inputs.", false);
+        return;
+      }
+
+      savedTargetData = data.saved_target;
+      currentMarksInput.value = Number(savedTargetData.current_marks_obtained).toFixed(1);
+      currentMaxInput.value = Number(savedTargetData.current_max_marks).toFixed(0);
+      targetCgpaInput.value = Number(savedTargetData.target_cgpa).toFixed(2);
+      upcomingMaxInput.value = Number(savedTargetData.upcoming_max_marks).toFixed(0);
+
+      isEditing = false;
+      updateButtonStates();
+      setStatusBadge("saved");
+      syncTimestampDisplay();
+      liveCalculate();
+      showFeedback(data.message || "Your academic target has been saved successfully!", true);
+    } catch (err) {
+      showFeedback("Network error while saving your academic target. Please try again.", false);
+    } finally {
+      if (triggerButton) triggerButton.disabled = originalDisabled;
+    }
+  }
+
+  if (saveTargetBtn) {
+    saveTargetBtn.addEventListener("click", () => persistTarget(saveTargetBtn));
+  }
+  if (saveChangesBtn) {
+    saveChangesBtn.addEventListener("click", () => persistTarget(saveChangesBtn));
+  }
+  if (editTargetBtn) {
+    editTargetBtn.addEventListener("click", () => {
+      isEditing = true;
+      updateButtonStates();
+      if (targetSaveFeedback) targetSaveFeedback.style.display = "none";
+      if (currentMarksInput) currentMarksInput.focus();
+    });
+  }
+  if (cancelEditBtn) {
+    cancelEditBtn.addEventListener("click", () => {
+      if (savedTargetData) {
+        currentMarksInput.value = Number(savedTargetData.current_marks_obtained).toFixed(1);
+        currentMaxInput.value = Number(savedTargetData.current_max_marks).toFixed(0);
+        targetCgpaInput.value = Number(savedTargetData.target_cgpa).toFixed(2);
+        upcomingMaxInput.value = Number(savedTargetData.upcoming_max_marks).toFixed(0);
+      }
+      isEditing = false;
+      updateButtonStates();
+      setStatusBadge("saved");
+      if (targetSaveFeedback) targetSaveFeedback.style.display = "none";
+      liveCalculate();
+    });
+  }
+
+  inputs.forEach(inp => {
+    if (!inp) return;
+    inp.addEventListener("input", () => {
+      liveCalculate();
+      if (savedTargetData) {
+        setStatusBadge(hasModifiedFromSaved() ? "unsaved" : "saved");
+      } else {
+        setStatusBadge("unsaved");
+      }
+    });
+  });
+
+  syncTimestampDisplay();
+  updateButtonStates();
+  setStatusBadge(savedTargetData ? "saved" : "none");
+});
+</script>
+{% endblock %}

@@ -1,68 +1,670 @@
-{% extends "base.html" %}
+{% extends "app_layout.html" %}
 
-{% block title %}Dashboard — GradeMate{% endblock %}
+{% set active_page = "dashboard" %}
+{% block title %}Student Dashboard — GradeMate{% endblock %}
+{% block topbar_title %}Academic Command Center{% endblock %}
 
-{% block body %}
-<div class="app-shell">
-  <!-- Sidebar Navigation -->
-  <aside class="app-sidebar">
-    <div class="sidebar-header">
-      <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand">
-        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" width="28" height="28">
-        <span>GradeMate</span>
-      </a>
-    </div>
+{% block app_content %}
+<div class="animate-fade-in page-fluid-wrapper">
 
-    <nav class="sidebar-nav">
-      <span class="nav-section-title">Academic</span>
-      <a href="{{ url_for('dashboard.index') }}" class="nav-item active">
-        <i data-lucide="layout-dashboard"></i>
-        <span>Dashboard</span>
-      </a>
-    </nav>
-
-    <div class="sidebar-footer">
-      <a href="{{ url_for('landing.index') }}" class="nav-item">
-        <i data-lucide="log-out"></i>
-        <span>Exit to Home</span>
-      </a>
-    </div>
-  </aside>
-
-  <!-- Main Content Area -->
-  <main class="app-main">
-    <header class="app-topbar">
-      <h2 style="font-size: var(--font-size-md);">Academic Overview</h2>
+  <!-- =========================================================================
+       2. Welcome Section: Good morning + student profile & live time badge
+       ========================================================================= -->
+  <div class="welcome-banner animate-slide-up">
+    <div class="welcome-profile">
+      <div class="welcome-avatar" style="position: relative; overflow: hidden;">
+        {% if user.avatar_url %}
+          <img src="{{ user.avatar_url }}" alt="{{ user.full_name }}" style="width: 100%; height: 100%; object-fit: cover;" />
+        {% else %}
+          {{ user.initials }}
+        {% endif %}
+        <span class="welcome-avatar-status" title="Active Student Status"></span>
+      </div>
       <div>
-        <a href="{{ url_for('landing.index') }}" class="btn btn-secondary btn-sm">Public Home</a>
-      </div>
-    </header>
-
-    <div class="app-content">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Welcome to GradeMate</h1>
-          <p class="page-subtitle">Your central academic management dashboard.</p>
-        </div>
-      </div>
-
-      <!-- Realistic Empty State -->
-      <div class="empty-state">
-        <div class="empty-state-icon">
-          <i data-lucide="folder-plus" style="width: 48px; height: 48px;"></i>
-        </div>
-        <h3 class="empty-state-title">No Semesters Recorded Yet</h3>
-        <p class="empty-state-desc">
-          Add your first semester or calculate provisional grades using the GPA calculator. Your cumulative GPA and trends will populate here once saved.
-        </p>
-        <div style="display: flex; justify-content: center; gap: var(--space-3);">
-          <a href="#" class="btn btn-primary">
-            <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
-            Add First Semester
+        <h1 class="welcome-title">{{ analytics.greeting }}, {{ user.full_name }}!</h1>
+        <div class="welcome-meta">
+          <span style="color: #cbd5e1; font-weight: 600;">
+            <i data-lucide="graduation-cap" style="width: 14px; height: 14px; display: inline-block; vertical-align: -2px; color: #8b5cf6;"></i>
+            {{ user.course }} · {{ user.branch }}
+          </span>
+          <span style="color: rgba(255,255,255,0.2);">•</span>
+          <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.6875rem;">
+            {{ user.display_roll_number }}
+          </span>
+          <span style="color: rgba(255,255,255,0.2);">•</span>
+          <span>{{ user.university_name }}</span>
+          <span style="color: rgba(255,255,255,0.2);">•</span>
+          <a href="{{ url_for('profile.index') }}" style="color: #38bdf8; text-decoration: none; font-size: 0.6875rem; font-weight: 500; display: inline-flex; align-items: center; gap: 3px;">
+            <i data-lucide="user" style="width: 12px; height: 12px;"></i>
+            <span>View Profile</span>
           </a>
         </div>
       </div>
     </div>
-  </main>
+
+    <div class="welcome-right">
+      <div class="live-time-chip" title="Current Academic System Timestamp">
+        <i data-lucide="clock" style="width: 14px; height: 14px; color: #06b6d4;"></i>
+        <span>{{ current_time }}</span>
+      </div>
+      <a href="{{ url_for('semesters.new_semester') }}" class="btn btn-primary btn-sm" style="box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);">
+        <i data-lucide="plus" style="width: 15px; height: 15px;"></i>
+        <span>Add Semester</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       7. Quick Actions Grid: Exactly 7 Cards (Row 1: 4 Cards | Row 2: 3 Cards)
+       ========================================================================= -->
+  <div class="quick-actions-grid">
+    <!-- Card 1: Add Semester -->
+    <a href="{{ url_for('semesters.new_semester') }}" class="quick-action-tile">
+      <div class="action-tile-icon violet">
+        <i data-lucide="plus-circle" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">Add Semester</div>
+        <div class="action-tile-desc">Log courses & grades</div>
+      </div>
+    </a>
+
+    <!-- Card 2: Calculate GPA -->
+    <a href="{{ url_for('calculator.index') }}" class="quick-action-tile">
+      <div class="action-tile-icon cyan">
+        <i data-lucide="calculator" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">Calculate GPA</div>
+        <div class="action-tile-desc">Marks simulator</div>
+      </div>
+    </a>
+
+    <!-- Card 3: View Analytics -->
+    <a href="{{ url_for('reports.index') }}" class="quick-action-tile">
+      <div class="action-tile-icon emerald">
+        <i data-lucide="bar-chart-3" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">View Analytics</div>
+        <div class="action-tile-desc">Reports & transcripts</div>
+      </div>
+    </a>
+
+    <!-- Card 4: What-If Planner -->
+    <a href="{{ url_for('planner.index') }}" class="quick-action-tile">
+      <div class="action-tile-icon amber">
+        <i data-lucide="target" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">What-If Planner</div>
+        <div class="action-tile-desc">Target CGPA modeling</div>
+      </div>
+    </a>
+
+    <!-- Card 5: My Profile -->
+    <a href="{{ url_for('profile.index') }}" class="quick-action-tile">
+      <div class="action-tile-icon violet">
+        <i data-lucide="user" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">My Profile</div>
+        <div class="action-tile-desc">Manage student ID</div>
+      </div>
+    </a>
+
+    <!-- Card 6: To-Do List -->
+    <a href="{{ url_for('todos.index') }}" class="quick-action-tile">
+      <div class="action-tile-icon cyan">
+        <i data-lucide="check-square" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">To-Do List</div>
+        <div class="action-tile-desc">Tasks & assignments</div>
+      </div>
+    </a>
+
+    <!-- Card 7: To-Do List Progress -->
+    <a href="{{ url_for('todos.progress') }}" class="quick-action-tile">
+      <div class="action-tile-icon emerald">
+        <i data-lucide="award" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div class="action-tile-title">To-Do List Progress</div>
+        <div class="action-tile-desc">Productivity & rewards</div>
+      </div>
+    </a>
+  </div>
+
+  {% if stats.semesters_count == 0 %}
+    <!-- Empty State with One-Click Sample Data Generation and Profile Overview -->
+    <div class="futuristic-card animate-slide-up" style="padding: var(--space-8); margin-bottom: var(--space-8); background: linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(6, 182, 212, 0.05) 50%, rgba(18, 17, 39, 0.95) 100%), #121127;">
+      
+      <!-- Student Profile Overview Strip Inside Zero State -->
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-6); border-bottom: 1px solid rgba(139, 92, 246, 0.15); margin-bottom: var(--space-6); flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: var(--space-4);">
+          {% if user.avatar_url %}
+            <img src="{{ user.avatar_url }}" alt="{{ user.full_name }}" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #8b5cf6;" />
+          {% else %}
+            <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; color: #fff; border: 2px solid rgba(255, 255, 255, 0.2);">
+              {{ user.initials }}
+            </div>
+          {% endif %}
+          <div>
+            <div style="font-size: 1.25rem; font-weight: 700; color: #ffffff;">{{ user.full_name }}</div>
+            <div style="font-size: 0.8125rem; color: #a78bfa; font-weight: 500;">
+              {{ user.course }} · {{ user.branch }}
+            </div>
+            <div style="font-size: 0.6875rem; color: #64748b; margin-top: 2px;">
+              Roll No: <span style="color: #cbd5e1;">{{ user.display_roll_number }}</span> • {{ user.university_name }}
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: var(--space-3);">
+          <a href="{{ url_for('profile.index') }}" class="btn btn-secondary btn-sm" style="border-color: rgba(139, 92, 246, 0.35); color: #c4b5fd;">
+            <i data-lucide="user" style="width: 14px; height: 14px;"></i>
+            <span>View Full Profile</span>
+          </a>
+        </div>
+      </div>
+
+      <div style="text-align: center; max-width: 620px; margin: 0 auto;">
+        <div style="width: 64px; height: 64px; border-radius: 20px; background: rgba(139, 92, 246, 0.15); color: #a78bfa; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); box-shadow: 0 0 25px rgba(139, 92, 246, 0.25);">
+          <i data-lucide="sparkles" style="width: 32px; height: 32px;"></i>
+        </div>
+        <h2 style="font-size: 1.6rem; color: #ffffff; font-weight: 700; margin-bottom: var(--space-2);">No Semesters Recorded Yet</h2>
+        <p style="color: #94a3b8; margin: 0 auto var(--space-6); font-size: var(--font-size-sm); line-height: 1.6;">
+          Your academic command center is ready. Log your semester marks to compute marks-based SGPA &amp; CGPA automatically, or load realistic sample data instantly!
+        </p>
+
+        <div style="display: flex; justify-content: center; gap: var(--space-4); flex-wrap: wrap;">
+          <a href="{{ url_for('semesters.new_semester') }}" class="btn btn-primary btn-lg" style="box-shadow: 0 4px 18px rgba(124, 58, 237, 0.45);">
+            <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+            <span>Add First Semester</span>
+          </a>
+
+          <a href="{{ url_for('calculator.index') }}" class="btn btn-secondary btn-lg" style="border-color: #06b6d4; color: #38bdf8;">
+            <i data-lucide="calculator" style="width: 18px; height: 18px;"></i>
+            <span>Calculate GPA</span>
+          </a>
+
+          <form method="POST" action="{{ url_for('semesters.load_sample_data') }}" style="display: inline-block;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary btn-lg" style="border-color: #8b5cf6; color: #a78bfa;">
+              <i data-lucide="zap" style="width: 18px; height: 18px; color: #a78bfa;"></i>
+              <span>Load Sample 3 Semesters</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  {% else %}
+
+    <!-- =========================================================================
+         3. Redesigned CGPA & Academic Standing Overview (Centered & Full Width)
+         ========================================================================= -->
+    <div class="futuristic-card animate-slide-up" style="margin-bottom: var(--space-6); padding: var(--space-6);">
+      
+      <!-- Card Title & Status Badges -->
+      <div class="card-title-group" style="margin-bottom: var(--space-5);">
+        <div>
+          <h3 style="font-size: 1.25rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <i data-lucide="award" style="width: 22px; height: 22px; color: #8b5cf6;"></i>
+            <span>CGPA & Academic Standing Overview</span>
+          </h3>
+          <p style="font-size: 0.75rem; color: #94a3b8; margin: 3px 0 0 0;">
+            Marks-based cumulative evaluation across all saved semesters
+          </p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+          <span class="badge" style="background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.6875rem;">
+            {{ '10.0 Marks-Based Scale' if scale != 'us_4' else '4.0 Marks-Based Scale' }}
+          </span>
+          <span class="badge" style="background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.6875rem; font-weight: 700;">
+            {{ stats.calculation_method_label|default('Marks-Based CGPA') }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Main Overview Content: Donut Circular Gauge + 4-Tile Performance Grid -->
+      <div class="dashboard-overview-grid">
+        
+        <!-- Left Column: Circular Donut Gauge & Official Converted Percentage -->
+        <div class="dashboard-donut-col">
+          
+          <div class="donut-gauge-container" style="width: 175px; height: 175px;">
+            <svg class="donut-gauge-svg" viewBox="0 0 160 160">
+              <defs>
+                <linearGradient id="cgpaRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#7c3aed" />
+                  <stop offset="50%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <!-- Background Ring -->
+              <circle class="donut-gauge-bg" cx="80" cy="80" r="65" stroke-width="12" fill="none" />
+              <!-- Progress Animated Ring -->
+              <circle id="cgpaProgressCircle" class="donut-gauge-val" cx="80" cy="80" r="65" stroke-width="12" fill="none"
+                      stroke="url(#cgpaRingGradient)"
+                      stroke-dasharray="408.4"
+                      stroke-dashoffset="408.4" />
+            </svg>
+            <div class="donut-gauge-center">
+              <span id="dashboardCgpaNum" class="donut-cgpa-number">{{ "%.2f"|format(stats.cgpa) }}</span>
+              <span class="donut-cgpa-scale">CGPA / 10.0</span>
+            </div>
+          </div>
+
+          <!-- Actual Marks Equivalent Badge -->
+          <div style="margin-top: var(--space-3); text-align: center;">
+            <span id="dashboardOfficialEquiv" class="badge" style="background: rgba(6, 182, 212, 0.15); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.3); font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: var(--radius-full);" title="{{ stats.conversion_formula_label }}">
+              {{ "%.2f"|format(stats.cumulative_marks_percentage|default(0)) }}% Actual Marks
+            </span>
+            <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 5px;">
+              {{ stats.calculation_method_label|default('Marks-Based CGPA') }}
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: 4 Key Metric Tiles in a Balanced 2x2 Grid -->
+        <div class="dashboard-kpi-grid">
+          
+          <!-- Tile 1: Latest SGPA & Momentum -->
+          <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 14px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+              <span style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 600;">Latest SGPA</span>
+              {% if analytics.insights.momentum != 0 %}
+                <span class="badge" style="background: {{ 'rgba(16, 185, 129, 0.18)' if analytics.insights.momentum > 0 else 'rgba(245, 158, 11, 0.18)' }}; color: {{ '#34d399' if analytics.insights.momentum > 0 else '#fbbf24' }}; font-size: 0.6875rem; font-weight: 700;">
+                  {{ '+' if analytics.insights.momentum > 0 else '' }}{{ "%.2f"|format(analytics.insights.momentum) }} {{ '↗' if analytics.insights.momentum > 0 else '↘' }}
+                </span>
+              {% else %}
+                <span class="badge" style="background: rgba(148, 163, 184, 0.15); color: #94a3b8; font-size: 0.6875rem;">Steady</span>
+              {% endif %}
+            </div>
+            <div id="dashboardLatestSgpaNum" style="font-size: 1.6rem; font-weight: 800; color: #ffffff;">
+              {{ "%.2f"|format(stats.latest_sgpa) if stats.latest_sgpa is not none else '—' }}
+            </div>
+            <div style="font-size: 0.6875rem; color: #64748b; margin-top: 4px;">
+              {% if analytics.insights.best_semester %}
+                Peak term: Sem {{ analytics.insights.best_semester.number }} ({{ "%.2f"|format(analytics.insights.best_semester.sgpa) }})
+              {% else %}
+                Most recent semester
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Tile 2: Target CGPA Goal -->
+          <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 14px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+              <span style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 600;">Target Goal</span>
+              {% if analytics.target_cgpa %}
+                {% if stats.cgpa >= analytics.target_cgpa %}
+                  <span class="badge" style="background: rgba(16, 185, 129, 0.18); color: #34d399; font-size: 0.6875rem; font-weight: 700;">
+                    🎯 Goal Met
+                  </span>
+                {% else %}
+                  <span class="badge" style="background: rgba(245, 158, 11, 0.18); color: #fbbf24; font-size: 0.6875rem; font-weight: 700;">
+                    {{ "%.2f"|format(analytics.target_gap) }} to goal
+                  </span>
+                {% endif %}
+              {% endif %}
+            </div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: #ffffff;">
+              {{ "%.2f"|format(analytics.target_cgpa) if analytics.target_cgpa else 'Not Set' }}
+            </div>
+            <div style="font-size: 0.6875rem; color: #a78bfa; margin-top: 4px;">
+              <a href="{{ url_for('planner.index') }}" style="color: #a78bfa; text-decoration: none;">Launch What-If Planner &rarr;</a>
+            </div>
+          </div>
+
+          <!-- Tile 3: Cumulative Percentage Comparison -->
+          <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 14px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+              <span style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 600;">Raw Marks %</span>
+              <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.625rem;">Actual Marks</span>
+            </div>
+            <div id="dashboardMarksPctNum" style="font-size: 1.6rem; font-weight: 800; color: #34d399;">
+              {{ "%.2f"|format(stats.cumulative_marks_percentage or stats.official_cgpa_percentage or 0) }}%
+            </div>
+            <div style="font-size: 0.6875rem; color: #64748b; margin-top: 4px;">
+              Marks obtained across all course exams
+            </div>
+          </div>
+
+          <!-- Tile 4: Total Marks Secured & Term Summary -->
+          <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 14px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+              <span style="font-size: 0.6875rem; text-transform: uppercase; color: #94a3b8; font-weight: 600;">Total Marks Secured</span>
+              <span id="dashboardMarksRatioSpan" style="font-size: 0.75rem; font-weight: 700; color: #38bdf8;">
+                {{ "%.0f"|format(stats.cumulative_marks_obtained|default(0)) if (stats.cumulative_marks_obtained|default(0)) % 1 == 0 else "%.1f"|format(stats.cumulative_marks_obtained|default(0)) }} <span style="color: #64748b; font-weight: 400;">/ {{ "%.0f"|format(stats.cumulative_max_marks|default(0)) if (stats.cumulative_max_marks|default(0)) % 1 == 0 else "%.1f"|format(stats.cumulative_max_marks|default(0)) }}</span>
+              </span>
+            </div>
+            <div class="progress-track-sleek" style="margin-top: 6px;">
+              <div class="progress-fill-sleek" style="width: {{ [100, [0, (stats.cumulative_marks_percentage|default(0))|float]|max]|min }}%; background: linear-gradient(90deg, #8b5cf6, #06b6d4);"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: #64748b; margin-top: 6px;">
+              <span>{{ "%.2f"|format(stats.cumulative_marks_percentage|default(0)) }}% overall aggregate</span>
+              <span>Across {{ stats.semesters_count }} semester{{ 's' if stats.semesters_count != 1 else '' }}</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- =========================================================================
+         5. Subject Performance (Best & Weak) + 6. Recent Activity
+         ========================================================================= -->
+    <div class="dashboard-split-grid">
+      
+      <!-- 5. Subject Performance (Best Performing & Weak Subjects) -->
+      <div class="futuristic-card animate-slide-up">
+        <div class="card-title-group">
+          <div>
+            <h3>
+              <i data-lucide="award" style="width: 18px; height: 18px; color: #10b981;"></i>
+              <span>Subject Performance</span>
+            </h3>
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+              Highest scoring subject proficiencies and identified focus areas for improvement
+            </p>
+          </div>
+          <span class="badge" style="background: rgba(139, 92, 246, 0.12); color: #a78bfa; font-size: 0.6875rem;">
+            {{ analytics.subjects.all_count }} Courses Evaluated
+          </span>
+        </div>
+
+        <!-- Top Performing Subjects Header -->
+        <div style="margin-bottom: var(--space-4);">
+          <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #34d399; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="trending-up" style="width: 14px; height: 14px;"></i>
+            <span>Best Performing Subjects (Top Strengths)</span>
+          </div>
+
+          {% if analytics.subjects.best %}
+            {% for sub in analytics.subjects.best %}
+              <div class="subject-item-card">
+                <div class="subject-header-row">
+                  <div class="subject-title-area">
+                    <span class="subject-code-chip">{{ sub.course_code }}</span>
+                    <span class="subject-name" title="{{ sub.course_name }}">{{ sub.course_name }}</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="font-size: 0.6875rem; color: #38bdf8;">
+                      {% if sub.marks_obtained is not none %}
+                        {{ "%.0f"|format(sub.marks_obtained) if sub.marks_obtained % 1 == 0 else "%.1f"|format(sub.marks_obtained) }} / {{ "%.0f"|format(sub.max_marks) if sub.max_marks % 1 == 0 else "%.1f"|format(sub.max_marks) }}
+                      {% else %}
+                        Marks: Not Available
+                      {% endif %}
+                    </span>
+                    <span style="font-size: 0.6875rem; color: #34d399; font-weight: 700;">
+                      {% if sub.percentage is not none %}
+                        &bull; {{ "%.1f"|format(sub.percentage) }}%
+                      {% else %}
+                        &bull; —
+                      {% endif %}
+                    </span>
+                    <span class="subject-grade-pill" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);">
+                      {{ 'Pass' if sub.is_pass else 'Fail' }} ({{ sub.grade_letter }})
+                    </span>
+                  </div>
+                </div>
+                <!-- Neon Mastery Progress Bar -->
+                {% set pct = (sub.percentage|default(0, true))|round(1) %}
+                <div class="progress-track-sleek">
+                  <div class="progress-fill-sleek" style="width: {{ pct }}%; background: linear-gradient(90deg, #06b6d4, #10b981);"></div>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p style="font-size: 0.75rem; color: #64748b; font-style: italic;">No course records available yet.</p>
+          {% endif %}
+        </div>
+
+        <!-- Areas for Improvement / Weak Subjects Header -->
+        <div style="border-top: 1px solid rgba(139, 92, 246, 0.12); padding-top: var(--space-4);">
+          <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="alert-circle" style="width: 14px; height: 14px;"></i>
+            <span>Areas for Improvement (Focus Subjects)</span>
+          </div>
+
+          {% if analytics.subjects.weak and analytics.subjects.weak|length > 0 %}
+            {% for sub in analytics.subjects.weak %}
+              <div class="subject-item-card">
+                <div class="subject-header-row">
+                  <div class="subject-title-area">
+                    <span class="subject-code-chip" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">{{ sub.course_code }}</span>
+                    <span class="subject-name" title="{{ sub.course_name }}">{{ sub.course_name }}</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="font-size: 0.6875rem; color: #38bdf8;">
+                      {% if sub.marks_obtained is not none %}
+                        {{ "%.0f"|format(sub.marks_obtained) if sub.marks_obtained % 1 == 0 else "%.1f"|format(sub.marks_obtained) }} / {{ "%.0f"|format(sub.max_marks) if sub.max_marks % 1 == 0 else "%.1f"|format(sub.max_marks) }}
+                      {% else %}
+                        Marks: Not Available
+                      {% endif %}
+                    </span>
+                    <span style="font-size: 0.6875rem; color: #fbbf24; font-weight: 700;">
+                      {% if sub.percentage is not none %}
+                        &bull; {{ "%.1f"|format(sub.percentage) }}%
+                      {% else %}
+                        &bull; —
+                      {% endif %}
+                    </span>
+                    <span class="subject-grade-pill" style="background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">
+                      {{ 'Pass' if sub.is_pass else 'Fail' }} ({{ sub.grade_letter }})
+                    </span>
+                  </div>
+                </div>
+                <!-- Warning Mastery Progress Bar -->
+                {% set pct = (sub.percentage|default(0, true))|round(1) %}
+                <div class="progress-track-sleek">
+                  <div class="progress-fill-sleek" style="width: {{ pct }}%; background: linear-gradient(90deg, #f59e0b, #ef4444);"></div>
+                </div>
+                <div style="font-size: 0.625rem; color: #fbbf24; margin-top: 4px; display: flex; justify-content: space-between;">
+                  <span>Sem {{ sub.semester_number }} • {{ sub.semester_term }}</span>
+                  <span>Target for retake / GPA boost</span>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div style="padding: 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); font-size: 0.75rem; color: #34d399; display: flex; align-items: center; gap: 8px;">
+              <i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i>
+              <span>Outstanding! All recorded courses are performing at maximum grade tier.</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 6. Recent Activity (Recently Added Semester Records, Collapsible on Mobile) -->
+      <div class="futuristic-card animate-slide-up" style="display: flex; flex-direction: column;">
+        <div class="card-title-group">
+          <div>
+            <h3>
+              <i data-lucide="clock" style="width: 18px; height: 18px; color: #a78bfa;"></i>
+              <span>Recent Activity</span>
+            </h3>
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+              Chronological log of recently recorded academic semester entries
+            </p>
+          </div>
+          <button type="button"
+                  id="toggleRecentActivityBtn"
+                  class="btn btn-ghost btn-sm mobile-collapse-toggle"
+                  style="display: none; color: #c4b5fd;"
+                  aria-expanded="true"
+                  aria-controls="recentActivityCollapsible">
+            <span>Hide</span>
+            <i data-lucide="chevron-up" style="width: 14px; height: 14px;"></i>
+          </button>
+        </div>
+
+        <div id="recentActivityCollapsible" class="mobile-collapsible-body" style="display: flex; flex-direction: column; flex: 1;">
+          <a href="{{ url_for('semesters.index') }}" style="font-size: 0.75rem; color: #8b5cf6; font-weight: 500;">
+            View All Semesters &rarr;
+          </a>
+        </div>
+
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+          {% for act in analytics.recent_activity %}
+            <div class="activity-card-row">
+              <div style="display: flex; align-items: center; gap: var(--space-3); overflow: hidden;">
+                <div class="activity-icon">
+                  <i data-lucide="book-open" style="width: 18px; height: 18px;"></i>
+                </div>
+                <div style="overflow: hidden;">
+                  <div style="font-size: 0.8125rem; font-weight: 600; color: #ffffff;">
+                    Semester {{ act.semester_number }}
+                    {% if act.academic_term %}
+                      <span style="font-size: 0.75rem; font-weight: 400; color: #94a3b8;">({{ act.academic_term }})</span>
+                    {% endif %}
+                  </div>
+                  <div style="font-size: 0.6875rem; color: #64748b; margin-top: 2px;">
+                    {{ act.courses_count }} courses • {{ "%.0f"|format(act.marks_obtained|default(0)) if (act.marks_obtained|default(0)) % 1 == 0 else "%.1f"|format(act.marks_obtained|default(0)) }}/{{ "%.0f"|format(act.max_marks|default(0)) if (act.max_marks|default(0)) % 1 == 0 else "%.1f"|format(act.max_marks|default(0)) }} marks ({{ "%.1f"|format(act.marks_percentage|default(0)) }}%) • {{ act.date }}
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0;">
+                <div style="text-align: right;">
+                  <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd; font-size: 0.75rem; font-weight: 700; border: 1px solid rgba(139, 92, 246, 0.35);">
+                    SGPA {{ "%.2f"|format(act.sgpa) }}
+                  </span>
+                </div>
+                {% if act.id %}
+                  <a href="{{ url_for('semesters.view_semester', semester_id=act.id) }}" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.6875rem;" title="View Semester">
+                    <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Card Footer Quick Links -->
+        <div style="border-top: 1px solid rgba(139, 92, 246, 0.12); padding-top: var(--space-3); margin-top: var(--space-3); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.75rem; color: #94a3b8;">
+          <span>Mathematical precision verified: Zero floating-point rounding errors</span>
+          <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
+            <a href="{{ url_for('reports.export_csv') }}" style="color: #a78bfa; display: inline-flex; align-items: center; gap: 4px;">
+              <i data-lucide="download" style="width: 13px; height: 13px;"></i>
+              <span>Export CSV</span>
+            </a>
+            <a href="{{ url_for('reports.print_transcript') }}" target="_blank" style="color: #a78bfa; display: inline-flex; align-items: center; gap: 4px;">
+              <i data-lucide="printer" style="width: 13px; height: 13px;"></i>
+              <span>Transcript</span>
+            </a>
+          </div>
+        </div>
+        </div> <!-- End #recentActivityCollapsible -->
+
+      </div>
+
+    </div>
+
+  {% endif %}
+
 </div>
+
+<!-- Embedded Analytics JSON Payload for Chart.js & Gauge Animation -->
+<script id="analyticsData" type="application/json">
+  {{ analytics|tojson|safe }}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const dataScript = document.getElementById("analyticsData");
+  if (!dataScript) return;
+
+  let analytics;
+  try {
+    analytics = JSON.parse(dataScript.textContent);
+  } catch (e) {
+    console.error("Failed to parse analytics JSON", e);
+    return;
+  }
+
+  // Smooth number counter animation
+  function animateCounter(element, target, decimals = 2, suffix = "") {
+    if (!element) return;
+    const currentText = element.textContent.replace(/[^0-9.-]/g, "");
+    const start = parseFloat(currentText) || 0;
+    const end = parseFloat(target) || 0;
+    if (Math.abs(start - end) < 0.001) {
+      element.textContent = end.toFixed(decimals) + suffix;
+      return;
+    }
+    const duration = 650;
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const val = start + (end - start) * ease;
+      element.textContent = val.toFixed(decimals) + suffix;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        element.textContent = end.toFixed(decimals) + suffix;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // 1. Animate Circular Donut Gauge for Current CGPA
+  const circle = document.getElementById("cgpaProgressCircle");
+  if (circle && analytics.summary) {
+    const cgpa = parseFloat(analytics.summary.cgpa) || 0;
+    const maxScale = parseFloat(analytics.max_scale) || 10.0;
+    const pct = Math.min(100, Math.max(0, (cgpa / maxScale) * 100));
+    
+    // Circle circumference 2 * PI * 65 = 408.407
+    const circumference = 408.4;
+    const offset = circumference - (circumference * pct) / 100;
+    
+    setTimeout(() => {
+      circle.style.strokeDashoffset = offset;
+    }, 150);
+
+    // Number counters for key metric cards
+    const cgpaEl = document.getElementById("dashboardCgpaNum");
+    if (cgpaEl) animateCounter(cgpaEl, cgpa, 2);
+
+    const latestSgpaEl = document.getElementById("dashboardLatestSgpaNum");
+    if (latestSgpaEl && analytics.summary.latest_sgpa !== undefined && analytics.summary.latest_sgpa !== null) {
+      animateCounter(latestSgpaEl, analytics.summary.latest_sgpa, 2);
+    }
+
+    const marksPctEl = document.getElementById("dashboardMarksPctNum");
+    if (marksPctEl && analytics.summary.cumulative_marks_percentage !== undefined) {
+      animateCounter(marksPctEl, analytics.summary.cumulative_marks_percentage, 2, "%");
+    }
+  }
+
+  // Mobile collapsible Recent Activity toggle
+  const toggleBtn = document.getElementById("toggleRecentActivityBtn");
+  const collapseBody = document.getElementById("recentActivityCollapsible");
+  if (toggleBtn && collapseBody) {
+    if (window.innerWidth <= 767) {
+      collapseBody.classList.add("is-collapsed-mobile");
+      toggleBtn.setAttribute("aria-expanded", "false");
+      toggleBtn.innerHTML = '<span>Show</span><i data-lucide="chevron-down" style="width: 14px; height: 14px;"></i>';
+      if (window.lucide) window.lucide.createIcons();
+    }
+    toggleBtn.addEventListener("click", () => {
+      const collapsed = collapseBody.classList.toggle("is-collapsed-mobile");
+      toggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      toggleBtn.innerHTML = collapsed
+        ? '<span>Show</span><i data-lucide="chevron-down" style="width: 14px; height: 14px;"></i>'
+        : '<span>Hide</span><i data-lucide="chevron-up" style="width: 14px; height: 14px;"></i>';
+      if (window.lucide) window.lucide.createIcons();
+    });
+  }
+});
+</script>
 {% endblock %}

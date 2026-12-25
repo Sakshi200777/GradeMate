@@ -1,0 +1,1431 @@
+{% extends "app_layout.html" %}
+
+{% set active_page = "calculator" %}
+{% block title %}Smart Academic Marks & GPA Calculator — GradeMate{% endblock %}
+{% block topbar_title %}Marks & GPA Calculator{% endblock %}
+
+{% block content %}
+<style>
+.calc-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(16, 15, 38, 0.85);
+  border: 1px solid rgba(168, 85, 247, 0.28);
+  border-radius: 14px;
+  margin-bottom: var(--space-6);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.calc-mode-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.calc-mode-tab-btn:hover {
+  color: #ffffff;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.calc-mode-tab-btn.is-active {
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  color: #ffffff;
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.45);
+}
+
+.year-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+@media (max-width: 1024px) {
+  .year-selector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .year-selector-grid {
+    grid-template-columns: 1fr;
+  }
+  .calc-mode-tabs {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .calc-mode-tab-btn {
+    flex: 1 1 130px;
+    justify-content: center;
+    padding: 10px 12px;
+  }
+}
+
+.year-selector-card {
+  text-align: left;
+  background: rgba(20, 18, 44, 0.72);
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  border-radius: 16px;
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.year-selector-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(139, 92, 246, 0.2);
+}
+
+.year-selector-card.is-selected {
+  background: linear-gradient(145deg, rgba(124, 58, 237, 0.24) 0%, rgba(30, 27, 75, 0.88) 100%);
+  border-color: #a855f7;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.35), 0 14px 32px rgba(124, 58, 237, 0.28);
+}
+
+.yearwise-hero-card {
+  background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.16), transparent 50%),
+              linear-gradient(135deg, rgba(124, 58, 237, 0.28) 0%, rgba(20, 18, 46, 0.94) 65%);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  border-radius: 20px;
+  padding: 24px 28px;
+  box-shadow: 0 18px 40px -10px rgba(4, 5, 16, 0.75), 0 0 32px rgba(139, 92, 246, 0.2);
+}
+</style>
+
+<div class="animate-fade-in page-fluid-wrapper">
+
+  <!-- Page Header -->
+  <div class="page-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-5);">
+    <div>
+      <h1 class="page-title">Quick GPA & SGPA Calculator</h1>
+      <p class="page-subtitle">
+        Calculate Semester-Wise SGPA and Year-Wise CGPA directly from subject obtained marks and maximum marks.
+      </p>
+    </div>
+    <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+      <span class="badge" style="background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); font-size: 0.75rem; padding: 6px 12px;">
+        <i data-lucide="check-circle-2" style="width: 14px; height: 14px; display: inline-block; vertical-align: -2px; color: #10b981;"></i>
+        Marks-Based Calculation
+      </span>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('semesters.index') }}" class="btn btn-secondary btn-sm">
+          <i data-lucide="book-open" style="width: 14px; height: 14px;"></i>
+          <span>View My Records</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Calculator Mode Switcher (Semester-Wise SGPA vs Year-Wise CGPA) -->
+  <div class="calc-mode-tabs" role="tablist" aria-label="Calculator Mode">
+    <button type="button"
+            id="modeTabSemester"
+            class="calc-mode-tab-btn {{ 'is-active' if initial_mode != 'yearwise' else '' }}"
+            data-mode="semester"
+            role="tab"
+            aria-selected="{{ 'true' if initial_mode != 'yearwise' else 'false' }}">
+      <i data-lucide="calculator" style="width: 16px; height: 16px;"></i>
+      <span>Semester-Wise SGPA</span>
+    </button>
+    <button type="button"
+            id="modeTabYearwise"
+            class="calc-mode-tab-btn {{ 'is-active' if initial_mode == 'yearwise' else '' }}"
+            data-mode="yearwise"
+            role="tab"
+            aria-selected="{{ 'true' if initial_mode == 'yearwise' else 'false' }}">
+      <i data-lucide="calendar-range" style="width: 16px; height: 16px;"></i>
+      <span>Year-Wise CGPA</span>
+    </button>
+  </div>
+
+  <!-- =========================================================================
+       MODE 1: SEMESTER-WISE SGPA CALCULATOR
+       ========================================================================= -->
+  <div id="semesterWisePanel" style="{{ 'display: none;' if initial_mode == 'yearwise' else '' }}">
+
+  <!-- Real-Time Metrics & Configuration Cards -->
+  <div class="grid grid-cols-4" style="gap: 1.5rem; margin-bottom: 2.25rem;">
+    
+    <!-- 1. Performance Gauge Card -->
+    <div class="futuristic-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-5); text-align: center;">
+      <span class="stat-label" style="margin-bottom: 2px;">Performance Gauge</span>
+      <div style="position: relative; width: 140px; height: 100px; display: flex; align-items: center; justify-content: center;">
+        <canvas id="gaugeCanvas" width="140" height="95"></canvas>
+        <div style="position: absolute; bottom: 4px; text-align: center;">
+          <span id="gaugeValueDisplay" style="font-size: 1.85rem; font-weight: 800; color: #ffffff; line-height: 1; display: block;">
+            0.00
+          </span>
+          <span id="gaugeMaxDisplay" style="font-size: 0.625rem; color: #a78bfa; text-transform: uppercase; font-weight: 600;">
+            / 10.0 Scale
+          </span>
+        </div>
+      </div>
+      <div id="performanceBadge" class="badge" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd; margin-top: 4px; font-size: 0.6875rem;">
+        Awaiting Input
+      </div>
+    </div>
+
+    <!-- 2. Marks-Based SGPA -->
+    <div class="futuristic-card" style="display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-5);">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap;">
+          <span id="calcSgpaHeading" class="stat-label">Semester SGPA</span>
+          <span id="calcSgpaModeBadge" class="badge" style="background: rgba(6, 182, 212, 0.15); color: #38bdf8; font-size: 0.625rem;">Marks-Based</span>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: var(--space-2); margin-top: 4px;">
+          <span id="calcSgpaResult" style="font-size: 2.1rem; font-weight: 800; color: #38bdf8; line-height: 1;">0.00</span>
+          <span style="font-size: 0.75rem; color: #94a3b8;">/ 10.0</span>
+        </div>
+      </div>
+      <div style="border-top: 1px solid rgba(139, 92, 246, 0.12); padding-top: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.6875rem; color: #94a3b8;">
+        <span id="calcPointsLabel">Evaluated Subjects:</span>
+        <strong id="calcPointsResult" style="color: #ffffff;">0</strong>
+      </div>
+    </div>
+
+    <!-- 3. Percentage Evaluation -->
+    <div class="futuristic-card" style="display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-5);">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <span class="stat-label">Percentage Evaluation</span>
+          <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.625rem;">Marks %</span>
+        </div>
+        <div style="margin-top: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span style="font-size: 0.6875rem; color: #94a3b8;">Actual Marks %:</span>
+            <span id="calcActualPctResult" style="font-size: 1.25rem; font-weight: 700; color: #34d399;">0.00%</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px;">
+            <span id="calcConversionLabel" style="font-size: 0.6875rem; color: #94a3b8;">Combined CGPA:</span>
+            <span id="calcOfficialPctResult" style="font-size: 1.25rem; font-weight: 700; color: #a78bfa;">0.00</span>
+          </div>
+        </div>
+      </div>
+      <div id="calcFormulaFootnote" style="border-top: 1px solid rgba(139, 92, 246, 0.12); padding-top: 8px; margin-top: 8px; font-size: 0.625rem; color: #64748b; line-height: 1.2;">
+        Formula: SGPA = (Obtained Marks / Max Marks) &times; 10
+      </div>
+    </div>
+
+    <!-- 4. Total Marks & Standing Summary -->
+    <div class="futuristic-card" style="display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-5);">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <span id="calcCreditsHeading" class="stat-label">Total Marks & Status</span>
+          <span id="calcStatusBadge" class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.625rem;">Clean</span>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: var(--space-2); margin-top: 4px;">
+          <span id="calcCreditsResult" style="font-size: 2.1rem; font-weight: 800; color: #ffffff; line-height: 1;">0</span>
+          <span id="calcCreditsUnit" style="font-size: 0.75rem; color: #94a3b8;">/ 0 Marks</span>
+        </div>
+      </div>
+      <div style="border-top: 1px solid rgba(139, 92, 246, 0.12); padding-top: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.6875rem;">
+        <span style="color: #94a3b8;">Passed / Failed:</span>
+        <strong id="calcTotalMarksResult" style="color: #38bdf8;">0 Pass • 0 Fail</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Validation Alert Box (Dynamically shown if input errors occur) -->
+  <div id="calcAlertContainer" style="display: none; margin-bottom: var(--space-4);">
+    <div class="alert alert-warning animate-slide-up" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px;">
+      <i data-lucide="alert-triangle" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+      <div id="calcAlertText" style="font-size: 0.8125rem;"></div>
+    </div>
+  </div>
+
+  <!-- Subject Marks Entry & Calculator Form -->
+  <form id="calculatorForm" method="POST" action="{{ url_for('calculator.save_semester') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="futuristic-card" style="margin-bottom: 2.25rem; padding: 1.75rem;">
+      
+      <!-- Form Header & Scheme Configuration -->
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); border-bottom: 1px solid rgba(139, 92, 246, 0.15); padding-bottom: var(--space-4);">
+        <div>
+          <h2 style="font-size: 1.25rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
+            <i data-lucide="layers" style="width: 20px; height: 20px; color: #8b5cf6;"></i>
+            <span>Subject Marks Entry System</span>
+          </h2>
+          <p style="font-size: 0.75rem; color: #94a3b8;">
+            Enter marks obtained and maximum marks per subject. Percentage, SGPA, and CGPA update automatically.
+          </p>
+        </div>
+
+        <!-- Scale Selection & Semester Controls -->
+        <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px; max-width: 100%;">
+              <label for="calcScaleSelect" style="font-size: 0.75rem; font-weight: 600; color: #cbd5e1;">Grading Scheme:</label>
+              <select id="calcScaleSelect" name="scale" class="form-select" style="width: auto; max-width: 100%; padding: 6px 12px; font-size: 0.75rem; background: #161834; border-color: rgba(139, 92, 246, 0.3); color: #ffffff; border-radius: 8px;">
+                {% for key, sc in scales.items() %}
+                  <option value="{{ key }}" {% if key == scale %}selected{% endif %}>
+                    {{ sc.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+          {% if current_user.is_authenticated %}
+            <div style="display: flex; align-items: center; gap: 6px; max-width: 100%;">
+              <label for="calcSemesterSelect" style="font-size: 0.75rem; font-weight: 600; color: #cbd5e1;">Semester:</label>
+              <select id="calcSemesterSelect" name="semester_number" class="form-select" style="width: auto; max-width: 100%; min-width: 140px; padding: 6px 12px; font-size: 0.75rem; background: #161834; border-color: rgba(139, 92, 246, 0.4); color: #ffffff; border-radius: 8px; font-weight: 600;" required>
+                {% for s_num in range(1, 9) %}
+                  {% set sem_rec = existing_semesters|selectattr("semester_number", "equalto", s_num)|first|default(none) %}
+                  <option value="{{ s_num }}" {% if s_num == selected_sem_num %}selected{% endif %}>
+                    Semester {{ s_num }}{% if sem_rec %} (Saved • {{ "%.2f"|format(sem_rec.sgpa) }} SGPA){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px; width: min(100%, 220px);">
+              <input type="text" id="calcAcademicTerm" name="academic_term" value="{{ loaded_semester.academic_term if loaded_semester else 'Semester ' ~ selected_sem_num ~ ' (Autumn 2024)' }}" class="form-control" placeholder="Term (e.g. Fall 2024)" style="width: 100%; padding: 5px 10px; font-size: 0.75rem;">
+            </div>
+            <div>
+              <span id="syncStatusBadge" class="badge" style="{% if loaded_semester %}background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);{% else %}background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3);{% endif %} font-size: 0.6875rem; padding: 5px 10px;">
+                <i data-lucide="refresh-cw" style="width: 12px; height: 12px; display: inline-block; vertical-align: -2px;"></i>
+                <span id="syncStatusText">{% if loaded_semester %}Synced with Records ({{ loaded_subjects|length }} Subjects){% else %}New Semester Draft{% endif %}</span>
+              </span>
+            </div>
+          {% else %}
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <label for="calcSemNumber" style="font-size: 0.75rem; font-weight: 600; color: #cbd5e1;">Semester:</label>
+              <input type="number" id="calcSemNumber" name="semester_number" min="1" max="16" value="1" class="form-control" style="width: 70px; padding: 5px 8px; font-size: 0.75rem; text-align: center;" required>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Template & Action Buttons -->
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4);">
+        <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+          <button type="button" id="loadGuSampleBtn" class="btn btn-secondary btn-sm" style="border-color: rgba(139, 92, 246, 0.35); color: #c4b5fd;">
+            <i data-lucide="zap" style="width: 14px; height: 14px; color: #a78bfa;"></i>
+            <span>Load 5 Subjects (Example: 85, 92, 78, 88, 80)</span>
+          </button>
+          <button type="button" id="calcClearAllBtn" class="btn btn-ghost btn-sm" style="color: #f87171;">
+            <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i>
+            <span>Reset All</span>
+          </button>
+        </div>
+
+        <button type="button" id="calcAddRowTopBtn" class="btn btn-secondary btn-sm" style="border-color: rgba(6, 182, 212, 0.35); color: #38bdf8;">
+          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+          <span>+ Add Subject Row</span>
+        </button>
+      </div>
+
+      <!-- Interactive Subjects Table -->
+      <div class="table-wrapper" style="border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 12px; overflow-x: auto; background: rgba(11, 12, 26, 0.3);">
+        <table class="table" id="calcTable" style="margin-bottom: 0;">
+          <thead>
+            <tr style="background: rgba(139, 92, 246, 0.08); border-bottom: 1px solid rgba(139, 92, 246, 0.18);">
+              <th style="width: 26%; font-size: 0.75rem; color: #cbd5e1;">Subject Name <span style="color: #f87171;">*</span></th>
+              <th style="width: 14%; font-size: 0.75rem; color: #cbd5e1;">Subject Code</th>
+              <th style="width: 14%; font-size: 0.75rem; color: #cbd5e1; text-align: center;">Marks Obtained</th>
+              <th style="width: 12%; font-size: 0.75rem; color: #cbd5e1; text-align: center;">Max Marks</th>
+              <th style="width: 13%; font-size: 0.75rem; color: #38bdf8; text-align: center;">Percentage</th>
+              <th style="width: 13%; font-size: 0.75rem; color: #cbd5e1; text-align: center;">Result Status</th>
+              <th style="width: 8%; font-size: 0.75rem; color: #cbd5e1; text-align: center;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="calcRowsContainer">
+            {% if loaded_subjects %}
+              {% for sub in loaded_subjects %}
+                {% set sub_name = sub.get('course_name', '') if sub is mapping else (sub.course_name|default('', true)) %}
+                {% set sub_code = sub.get('course_code', '') if sub is mapping else (sub.course_code|default('', true)) %}
+                {% set sub_marks = sub.get('marks_obtained', none) if sub is mapping else (sub.marks_obtained if sub.marks_obtained is defined else none) %}
+                {% set sub_max = sub.get('max_marks', 100) if sub is mapping else (sub.max_marks if sub.max_marks is defined and sub.max_marks is not none else 100) %}
+                {% set sub_grade = sub.get('grade_letter', 'P') if sub is mapping else (sub.grade_letter|default('P', true)) %}
+                {% set sub_pct = ((sub_marks|float) / (sub_max|float) * 100.0) if (sub_marks is not none and (sub_max|float) > 0) else 0.0 %}
+                {% set sub_pass = (sub_pct >= 40.0) if sub_marks is not none else (sub_grade not in ('F', 'Ab')) %}
+                <tr class="calc-row animate-fade-in" data-row-id="{{ loop.index }}">
+                  <td>
+                    <input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. Mathematics" value="{{ sub_name }}" required style="font-size: 0.8125rem;">
+                  </td>
+                  <td>
+                    <input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. MATH101" value="{{ sub_code or '' }}" style="font-size: 0.75rem; font-family: var(--font-family-mono);">
+                  </td>
+                  <td>
+                    <input type="number" step="0.5" min="0" max="1000" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="Marks" value="{{ '%.1f'|format(sub_marks|float) if sub_marks is not none else '' }}" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;">
+                  </td>
+                  <td>
+                    <input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="{{ '%.0f'|format(sub_max|float) if sub_max is not none else '100' }}" style="text-align: center; font-size: 0.8125rem;">
+                  </td>
+                  <td style="text-align: center;">
+                    <span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); font-variant-numeric: tabular-nums; min-width: 62px; justify-content: center;">
+                      {{ '%.2f'|format(sub_pct) if sub_marks is not none else '—' }}{% if sub_marks is not none %}%{% endif %}
+                    </span>
+                  </td>
+                  <td style="text-align: center;">
+                    <div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;">
+                      <span class="badge row-grade-badge" style="background: {{ 'rgba(16, 185, 129, 0.2)' if sub_pass else 'rgba(239, 68, 68, 0.2)' }}; color: {{ '#34d399' if sub_pass else '#f87171' }}; font-weight: 700; font-size: 0.75rem; border: 1px solid {{ 'rgba(16, 185, 129, 0.4)' if sub_pass else 'rgba(239, 68, 68, 0.4)' }};">
+                        {{ 'Pass' if sub_pass else 'Fail' }} ({{ sub_grade }})
+                      </span>
+                      <input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="{{ sub_grade }}">
+                    </div>
+                  </td>
+                  <td style="text-align: center;">
+                    <button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;">
+                      <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% elif not current_user.is_authenticated or not existing_semesters %}
+              <!-- Default 5 Example Courses for First-Time or Guest Student -->
+              <tr class="calc-row animate-fade-in" data-row-id="1">
+                <td><input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. Mathematics" value="Mathematics" required style="font-size: 0.8125rem;"></td>
+                <td><input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. MATH101" value="MATH101" style="font-size: 0.75rem; font-family: var(--font-family-mono);"></td>
+                <td><input type="number" step="0.5" min="0" max="100" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="85" value="85" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;"></td>
+                <td><input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="100" style="text-align: center; font-size: 0.8125rem;"></td>
+                <td style="text-align: center;"><span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); min-width: 62px; justify-content: center;">85.00%</span></td>
+                <td style="text-align: center;"><div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;"><span class="badge row-grade-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(16, 185, 129, 0.4);">Pass (A+)</span><input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="A+"></div></td>
+                <td style="text-align: center;"><button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button></td>
+              </tr>
+              <tr class="calc-row animate-fade-in" data-row-id="2">
+                <td><input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. Python Programming" value="Python" required style="font-size: 0.8125rem;"></td>
+                <td><input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. CS102" value="CS102" style="font-size: 0.75rem; font-family: var(--font-family-mono);"></td>
+                <td><input type="number" step="0.5" min="0" max="100" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="92" value="92" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;"></td>
+                <td><input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="100" style="text-align: center; font-size: 0.8125rem;"></td>
+                <td style="text-align: center;"><span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); min-width: 62px; justify-content: center;">92.00%</span></td>
+                <td style="text-align: center;"><div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;"><span class="badge row-grade-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(16, 185, 129, 0.4);">Pass (O)</span><input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="O"></div></td>
+                <td style="text-align: center;"><button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button></td>
+              </tr>
+              <tr class="calc-row animate-fade-in" data-row-id="3">
+                <td><input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. DBMS" value="DBMS" required style="font-size: 0.8125rem;"></td>
+                <td><input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. CS201" value="CS201" style="font-size: 0.75rem; font-family: var(--font-family-mono);"></td>
+                <td><input type="number" step="0.5" min="0" max="100" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="78" value="78" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;"></td>
+                <td><input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="100" style="text-align: center; font-size: 0.8125rem;"></td>
+                <td style="text-align: center;"><span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); min-width: 62px; justify-content: center;">78.00%</span></td>
+                <td style="text-align: center;"><div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;"><span class="badge row-grade-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(16, 185, 129, 0.4);">Pass (A)</span><input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="A"></div></td>
+                <td style="text-align: center;"><button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button></td>
+              </tr>
+              <tr class="calc-row animate-fade-in" data-row-id="4">
+                <td><input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. Operating Systems" value="Operating Systems" required style="font-size: 0.8125rem;"></td>
+                <td><input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. CS202" value="CS202" style="font-size: 0.75rem; font-family: var(--font-family-mono);"></td>
+                <td><input type="number" step="0.5" min="0" max="100" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="88" value="88" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;"></td>
+                <td><input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="100" style="text-align: center; font-size: 0.8125rem;"></td>
+                <td style="text-align: center;"><span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); min-width: 62px; justify-content: center;">88.00%</span></td>
+                <td style="text-align: center;"><div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;"><span class="badge row-grade-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(16, 185, 129, 0.4);">Pass (A+)</span><input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="A+"></div></td>
+                <td style="text-align: center;"><button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button></td>
+              </tr>
+              <tr class="calc-row animate-fade-in" data-row-id="5">
+                <td><input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. Computer Networks" value="Computer Networks" required style="font-size: 0.8125rem;"></td>
+                <td><input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. CS203" value="CS203" style="font-size: 0.75rem; font-family: var(--font-family-mono);"></td>
+                <td><input type="number" step="0.5" min="0" max="100" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="80" value="80" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;"></td>
+                <td><input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="100" style="text-align: center; font-size: 0.8125rem;"></td>
+                <td style="text-align: center;"><span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); min-width: 62px; justify-content: center;">80.00%</span></td>
+                <td style="text-align: center;"><div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;"><span class="badge row-grade-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(16, 185, 129, 0.4);">Pass (A+)</span><input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="A+"></div></td>
+                <td style="text-align: center;"><button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button></td>
+              </tr>
+            {% else %}
+              <!-- Clean Starter Subject Row for Newly Selected Empty Semester -->
+              <tr class="calc-row animate-fade-in" data-row-id="1">
+                <td><input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="e.g. Subject 1" value="Subject 1" required style="font-size: 0.8125rem;"></td>
+                <td><input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. CS{{ selected_sem_num }}01" value="CS{{ selected_sem_num }}01" style="font-size: 0.75rem; font-family: var(--font-family-mono);"></td>
+                <td><input type="number" step="0.5" min="0" max="1000" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="Marks" value="" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;"></td>
+                <td><input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="100" style="text-align: center; font-size: 0.8125rem;"></td>
+                <td style="text-align: center;"><span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); min-width: 62px; justify-content: center;">—</span></td>
+                <td style="text-align: center;"><div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;"><span class="badge row-grade-badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(139, 92, 246, 0.4);">Pending</span><input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="P"></div></td>
+                <td style="text-align: center;"><button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button></td>
+              </tr>
+            {% endif %}
+          </tbody>
+          <tfoot>
+            <tr style="background: rgba(139, 92, 246, 0.1); border-top: 1px solid rgba(139, 92, 246, 0.22); font-weight: 700; font-size: 0.8125rem;">
+              <td colspan="2" style="color: #e2e8f0;">Live Semester Table Totals</td>
+              <td id="calcTableTotalMarks" style="text-align: center; color: #38bdf8;">0.0</td>
+              <td id="calcTableTotalMax" style="text-align: center; color: #94a3b8;">/ 0</td>
+              <td id="calcTableActualPct" style="text-align: center; color: #34d399; font-size: 0.8125rem;">0.00%</td>
+              <td id="calcTableSgpa" style="text-align: center; color: #a78bfa;">SGPA: 0.00</td>
+              <td id="calcTableTotalCredits" style="text-align: center; color: #cbd5e1; font-size: 0.75rem;">0 Subj</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Action Footer with Primary Calculation and Save Buttons -->
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid rgba(139, 92, 246, 0.15);">
+        <button type="button" id="calcAddRowBottomBtn" class="btn btn-secondary">
+          <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+          <span>Add Another Subject</span>
+        </button>
+
+        <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+          <button type="button" id="triggerCalculateBtn" class="btn btn-primary btn-lg" style="box-shadow: 0 4px 18px rgba(124, 58, 237, 0.45); font-weight: 700;">
+            <i data-lucide="calculator" style="width: 18px; height: 18px;"></i>
+            <span>Calculate My Results</span>
+          </button>
+
+          {% if current_user.is_authenticated %}
+            <button type="submit" id="saveSemesterBtn" class="btn btn-secondary btn-lg" style="border-color: #8b5cf6; color: #c4b5fd; font-weight: 600;">
+              <i data-lucide="save" style="width: 18px; height: 18px; color: #a78bfa;"></i>
+              <span id="saveSemesterBtnText">{% if loaded_semester %}Update Semester {{ selected_sem_num }} in Academic Records{% else %}Save as Semester {{ selected_sem_num }} in Academic Records{% endif %}</span>
+            </button>
+          {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg" style="border-color: #8b5cf6; color: #c4b5fd;">
+              <i data-lucide="user-plus" style="width: 18px; height: 18px; color: #a78bfa;"></i>
+              <span>Create Account to Save Records</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </form>
+
+  <!-- =========================================================================
+       7. Results Dashboard: Comprehensive Performance Summary & Subject Table
+       ========================================================================= -->
+  <div id="resultsDashboardSection" class="animate-slide-up" style="margin-bottom: var(--space-10);">
+    
+    <!-- Section Heading -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+      <div>
+        <h2 style="font-size: 1.35rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="award" style="width: 22px; height: 22px; color: #10b981;"></i>
+          <span>Academic Performance & Results Dashboard</span>
+        </h2>
+        <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+          Complete marks-based calculation breakdown: Percentage = (Obtained / Max) &times; 100 | SGPA = (Obtained / Max) &times; 10.
+        </p>
+      </div>
+      <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.75rem; padding: 6px 12px;">
+        Marks-Based Formula
+      </span>
+    </div>
+
+    <!-- 5 Premium Result Cards Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-bottom: 2.25rem;">
+      
+      <!-- Result Card 1: SGPA & Standing -->
+      <div class="futuristic-card" style="border-top: 3px solid #38bdf8;">
+        <span id="resSgpaTitle" class="stat-label">Semester SGPA</span>
+        <div style="display: flex; align-items: baseline; gap: var(--space-2); margin-top: 4px;">
+          <span id="resSgpa" style="font-size: 2.2rem; font-weight: 800; color: #38bdf8;">0.00</span>
+          <span style="font-size: 0.8125rem; color: #64748b;">/ 10.0 Scale</span>
+        </div>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span id="resStandingBadge" class="badge" style="background: rgba(6, 182, 212, 0.18); color: #38bdf8; font-size: 0.6875rem; font-weight: 700;">
+            Awaiting Calculation
+          </span>
+          <span id="resSgpaFormulaTag" style="font-size: 0.6875rem; color: #94a3b8;">(Obtained / Max) &times; 10</span>
+        </div>
+      </div>
+
+      <!-- Result Card 2: Cumulative CGPA -->
+      <div class="futuristic-card" style="border-top: 3px solid #8b5cf6;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap;">
+          <span class="stat-label">Cumulative CGPA</span>
+          <span id="resCgpaMethodBadge" class="badge" style="background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-size: 0.625rem;">Marks-Based</span>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: var(--space-2); margin-top: 4px;">
+          <span id="resCgpa" style="font-size: 2.2rem; font-weight: 800; color: #a78bfa;">
+            {% if existing_stats and existing_stats.cgpa > 0 %}
+              {{ "%.2f"|format(existing_stats.cgpa) }}
+            {% else %}
+              0.00
+            {% endif %}
+          </span>
+          <span style="font-size: 0.8125rem; color: #64748b;">Cumulative</span>
+        </div>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.6875rem; color: #94a3b8;">
+          <span id="resCgpaMeta">Combined Marks Across Terms</span>
+          <span id="resCgpaConvPct" style="color: #a78bfa; font-weight: 600;">Across All Terms</span>
+        </div>
+      </div>
+
+      <!-- Result Card 3: Percentage Breakdown -->
+      <div class="futuristic-card" style="border-top: 3px solid #10b981;">
+        <span class="stat-label">Actual Percentage</span>
+        <div style="margin-top: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span style="font-size: 0.75rem; color: #cbd5e1; font-weight: 500;">Semester Marks %:</span>
+            <span id="resActualPct" style="font-size: 1.4rem; font-weight: 800; color: #34d399;">0.00%</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 3px;">
+            <span id="resConversionLabel" style="font-size: 0.75rem; color: #cbd5e1; font-weight: 500;">Cumulative %:</span>
+            <span id="resOfficialPct" style="font-size: 1.4rem; font-weight: 800; color: #a78bfa;">0.00%</span>
+          </div>
+        </div>
+        <div id="resFormulaFootnote" style="margin-top: 8px; font-size: 0.625rem; color: #64748b; line-height: 1.2;">
+          Percentage = (Obtained Marks / Maximum Marks) &times; 100
+        </div>
+      </div>
+
+      <!-- Result Card 4: Total Marks Obtained / Maximum -->
+      <div class="futuristic-card" style="border-top: 3px solid #f59e0b;">
+        <span class="stat-label">Total Marks Secured</span>
+        <div style="display: flex; align-items: baseline; gap: var(--space-2); margin-top: 4px;">
+          <span id="resMarksTotal" style="font-size: 2.2rem; font-weight: 800; color: #fbbf24;">0</span>
+          <span id="resMaxMarksTotal" style="font-size: 0.875rem; color: #94a3b8;">/ 0</span>
+        </div>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.6875rem;">
+          <span style="color: #94a3b8;">Overall Band:</span>
+          <span id="resOverallGrade" class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; font-weight: 800; font-size: 0.75rem;">
+            —
+          </span>
+        </div>
+      </div>
+
+      <!-- Result Card 5: Subjects Passed vs Failed -->
+      <div class="futuristic-card" style="border-top: 3px solid #ec4899;">
+        <span class="stat-label">Academic Clearance Status</span>
+        <div style="display: flex; align-items: center; gap: var(--space-4); margin-top: 6px;">
+          <div>
+            <div id="resPassedCount" style="font-size: 1.8rem; font-weight: 800; color: #34d399; line-height: 1;">0</div>
+            <span style="font-size: 0.625rem; color: #94a3b8; text-transform: uppercase;">Passed</span>
+          </div>
+          <div style="height: 30px; width: 1px; background: rgba(255, 255, 255, 0.1);"></div>
+          <div>
+            <div id="resFailedCount" style="font-size: 1.8rem; font-weight: 800; color: #f87171; line-height: 1;">0</div>
+            <span style="font-size: 0.625rem; color: #94a3b8; text-transform: uppercase;">Failed / Backlog</span>
+          </div>
+        </div>
+        <div id="resStatusMessage" style="margin-top: 8px; font-size: 0.6875rem; color: #94a3b8; font-weight: 600;">
+          Awaiting Calculation
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Subject-Wise Evaluation Table -->
+    <div class="futuristic-card">
+      <div class="card-title-group" style="margin-bottom: var(--space-3);">
+        <div>
+          <h3>
+            <i data-lucide="list-checks" style="width: 18px; height: 18px; color: #06b6d4;"></i>
+            <span>Subject-Wise Performance & Marks Audit</span>
+          </h3>
+          <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+            Detailed itemization of marks obtained, maximum marks, percentage, and pass status per course
+          </p>
+        </div>
+        <button type="button" id="printStatementBtn" class="btn btn-secondary btn-sm" style="font-size: 0.6875rem;">
+          <i data-lucide="printer" style="width: 13px; height: 13px;"></i>
+          <span>Print Statement</span>
+        </button>
+      </div>
+
+      <div class="table-wrapper" style="border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 12px; overflow-x: auto;">
+        <table class="table" style="margin-bottom: 0;">
+          <thead>
+            <tr style="background: rgba(139, 92, 246, 0.08); border-bottom: 1px solid rgba(139, 92, 246, 0.18);">
+              <th style="width: 28%; font-size: 0.75rem; color: #cbd5e1;">Subject Name</th>
+              <th style="width: 14%; font-size: 0.75rem; color: #cbd5e1;">Subject Code</th>
+              <th style="width: 15%; font-size: 0.75rem; color: #cbd5e1; text-align: right;">Marks Obtained</th>
+              <th style="width: 15%; font-size: 0.75rem; color: #cbd5e1; text-align: right;">Maximum Marks</th>
+              <th style="width: 14%; font-size: 0.75rem; color: #38bdf8; text-align: right;">Percentage</th>
+              <th style="width: 14%; font-size: 0.75rem; color: #cbd5e1; text-align: center;">Result Status</th>
+            </tr>
+          </thead>
+          <tbody id="resSubjectsTableBody">
+            <!-- Dynamically populated via JavaScript calculation -->
+          </tbody>
+          <tfoot>
+            <tr style="background: rgba(139, 92, 246, 0.1); font-weight: 700; border-top: 1px solid rgba(139, 92, 246, 0.2);">
+              <td colspan="2" style="color: #ffffff;">Semester Aggregates:</td>
+              <td id="resFooterMarks" style="text-align: right; color: #38bdf8;">0.0</td>
+              <td id="resFooterCredits" style="text-align: right; color: #ffffff;">0</td>
+              <td id="resFooterSgpa" style="text-align: right; color: #34d399; font-size: 0.875rem;">0.00% (SGPA: 0.00)</td>
+              <td id="resFooterStatus" style="text-align: center; color: #34d399;">Pending</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div>
+  </div> <!-- End #semesterWisePanel -->
+
+  <!-- =========================================================================
+       MODE 2: YEAR-WISE CGPA CALCULATOR (SHARED COMPONENT)
+       ========================================================================= -->
+  <div id="yearWisePanel" style="{{ '' if initial_mode == 'yearwise' else 'display: none;' }}">
+    {% include "partials/yearwise_calculator.html" %}
+  </div> <!-- End #yearWisePanel -->
+
+</div>
+
+<!-- Floating Toast Container -->
+<div id="grademateToast" class="grademate-toast">
+  <i data-lucide="check-circle" style="width: 18px; height: 18px; color: #10b981; flex-shrink: 0;"></i>
+  <span id="grademateToastText">Calculation completed successfully!</span>
+</div>
+
+<!-- Embedded Scales & Existing Records JSON Payload -->
+<script id="scalesConfigPayload" type="application/json">
+  {{ scales|tojson|safe }}
+</script>
+<script id="existingSemestersPayload" type="application/json">
+  {{ existing_sem_data|tojson|safe }}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tableBody = document.getElementById("calcRowsContainer");
+  const addTopBtn = document.getElementById("calcAddRowTopBtn");
+  const addBottomBtn = document.getElementById("calcAddRowBottomBtn");
+  const scaleSelect = document.getElementById("calcScaleSelect");
+  const sampleBtn = document.getElementById("loadGuSampleBtn");
+  const resetBtn = document.getElementById("calcClearAllBtn");
+  const calculateBtn = document.getElementById("triggerCalculateBtn");
+  const printBtn = document.getElementById("printStatementBtn");
+
+  // Output elements (Top Cards)
+  const sgpaOut = document.getElementById("calcSgpaResult");
+  const calcSgpaHeading = document.getElementById("calcSgpaHeading");
+  const calcSgpaModeBadge = document.getElementById("calcSgpaModeBadge");
+  const creditsOut = document.getElementById("calcCreditsResult");
+  const calcCreditsHeading = document.getElementById("calcCreditsHeading");
+  const calcCreditsUnit = document.getElementById("calcCreditsUnit");
+  const pointsOut = document.getElementById("calcPointsResult");
+  const calcPointsLabel = document.getElementById("calcPointsLabel");
+  const actualPctOut = document.getElementById("calcActualPctResult");
+  const officialPctOut = document.getElementById("calcOfficialPctResult");
+  const calcConversionLabel = document.getElementById("calcConversionLabel");
+  const calcFormulaFootnote = document.getElementById("calcFormulaFootnote");
+  const totalMarksOut = document.getElementById("calcTotalMarksResult");
+  const statusBadge = document.getElementById("calcStatusBadge");
+  const gaugeVal = document.getElementById("gaugeValueDisplay");
+  const gaugeMax = document.getElementById("gaugeMaxDisplay");
+  const perfBadge = document.getElementById("performanceBadge");
+
+  // Results Dashboard Elements
+  const resSgpa = document.getElementById("resSgpa");
+  const resSgpaTitle = document.getElementById("resSgpaTitle");
+  const resSgpaFormulaTag = document.getElementById("resSgpaFormulaTag");
+  const resCgpa = document.getElementById("resCgpa");
+  const resCgpaMethodBadge = document.getElementById("resCgpaMethodBadge");
+  const resCgpaMeta = document.getElementById("resCgpaMeta");
+  const resCgpaConvPct = document.getElementById("resCgpaConvPct");
+  const resStandingBadge = document.getElementById("resStandingBadge");
+  const resActualPct = document.getElementById("resActualPct");
+  const resOfficialPct = document.getElementById("resOfficialPct");
+  const resConversionLabel = document.getElementById("resConversionLabel");
+  const resFormulaFootnote = document.getElementById("resFormulaFootnote");
+  const resMarksTotal = document.getElementById("resMarksTotal");
+  const resMaxMarksTotal = document.getElementById("resMaxMarksTotal");
+  const resOverallGrade = document.getElementById("resOverallGrade");
+  const resPassedCount = document.getElementById("resPassedCount");
+  const resFailedCount = document.getElementById("resFailedCount");
+  const resStatusMessage = document.getElementById("resStatusMessage");
+  const resSubjectsTableBody = document.getElementById("resSubjectsTableBody");
+  const resFooterMarks = document.getElementById("resFooterMarks");
+  const resFooterCredits = document.getElementById("resFooterCredits");
+  const resFooterSgpa = document.getElementById("resFooterSgpa");
+  const resFooterStatus = document.getElementById("resFooterStatus");
+  const calcTableTotalMarks = document.getElementById("calcTableTotalMarks");
+  const calcTableTotalMax = document.getElementById("calcTableTotalMax");
+  const calcTableActualPct = document.getElementById("calcTableActualPct");
+  const calcTableSgpa = document.getElementById("calcTableSgpa");
+  const calcTableTotalCredits = document.getElementById("calcTableTotalCredits");
+
+  // Toast elements
+  const toast = document.getElementById("grademateToast");
+  const toastText = document.getElementById("grademateToastText");
+  let toastTimer = null;
+
+  function showToast(message, type = "success") {
+    if (!toast || !toastText) return;
+    toastText.textContent = message;
+    toast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 3500);
+  }
+
+  // Parse and normalize scales configuration
+  let scalesData = {};
+  try {
+    scalesData = JSON.parse(document.getElementById("scalesConfigPayload").textContent);
+    for (const k in scalesData) {
+      scalesData[k].max_points = parseFloat(scalesData[k].max_points) || 10.0;
+      if (scalesData[k].grades) {
+        scalesData[k].grades.forEach(g => {
+          g.points = parseFloat(g.points) || 0.0;
+          g.min_pct = parseFloat(g.min_pct) || 0.0;
+          g.max_pct = parseFloat(g.max_pct) || 100.0;
+        });
+      }
+    }
+  } catch (e) {
+    console.error("Could not parse scales data", e);
+  }
+
+  let existingSemestersData = [];
+  try {
+    existingSemestersData = JSON.parse(document.getElementById("existingSemestersPayload").textContent) || [];
+  } catch (e) {
+    existingSemestersData = [];
+  }
+
+  // Draw Performance Arc Gauge on Canvas
+  const canvas = document.getElementById("gaugeCanvas");
+
+  function drawGauge(value, max) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const centerX = width / 2;
+    const centerY = height - 10;
+    const radius = 55;
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, Math.PI, 0, false);
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    const pct = Math.min(1.0, Math.max(0, value / (max || 10.0)));
+    if (pct > 0) {
+      const gradient = ctx.createLinearGradient(0, 0, width, 0);
+      gradient.addColorStop(0, "#8b5cf6");
+      gradient.addColorStop(0.5, "#06b6d4");
+      gradient.addColorStop(1, "#10b981");
+
+      const endAngle = Math.PI + pct * Math.PI;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, Math.PI, endAngle, false);
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = gradient;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+  }
+
+  function animateNumber(element, target, decimals = 2, suffix = "") {
+    if (!element) return;
+    const currentText = element.textContent.replace(/[^0-9.-]/g, "");
+    const start = parseFloat(element.getAttribute("data-value") || currentText) || 0;
+    const end = parseFloat(target) || 0;
+    element.setAttribute("data-value", end);
+    if (Math.abs(start - end) < 0.001) {
+      element.textContent = end.toFixed(decimals) + suffix;
+      return;
+    }
+    const duration = 350;
+    const startTime = performance.now();
+    function update(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const val = start + (end - start) * ease;
+      element.textContent = val.toFixed(decimals) + suffix;
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      } else {
+        element.textContent = end.toFixed(decimals) + suffix;
+      }
+    }
+    requestAnimationFrame(update);
+  }
+
+  function getGradeInfo(percentage, scaleKey) {
+    const scale = scalesData[scaleKey] || scalesData["gurugram_10"] || scalesData["ugc_10"];
+    const pct = parseFloat(percentage) || 0;
+
+    if (scale && scale.grades) {
+      for (const g of scale.grades) {
+        if (g.letter === "Ab") continue;
+        if (pct >= Number(g.min_pct)) {
+          return {
+            letter: g.letter,
+            desc: g.desc,
+            is_pass: pct >= 40.0 && g.is_pass !== false,
+          };
+        }
+      }
+    }
+    return {
+      letter: "F",
+      desc: "Fail (<40%)",
+      is_pass: false,
+    };
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Pure Marks-Based Real-Time Calculation
+  function performLiveCalculation() {
+    if (!tableBody) return;
+    const scaleKey = scaleSelect ? scaleSelect.value : "gurugram_10";
+    const scale = scalesData[scaleKey] || { max_points: 10.0 };
+    const maxScale = Number(scale.max_points) || 10.0;
+
+    const rows = tableBody.querySelectorAll(".calc-row");
+    let totalMarksObtained = 0.0;
+    let totalMaxMarks = 0.0;
+    let passedCount = 0;
+    let failedCount = 0;
+    let evaluatedCount = 0;
+
+    const subjectResults = [];
+    const validationErrors = [];
+
+    function roundHalfUp2(val) {
+      return Math.round((Number(val) + 1e-12) * 100) / 100;
+    }
+
+    rows.forEach((row, idx) => {
+      const nameInput = row.querySelector(".subject-name-input");
+      const codeInput = row.querySelector(".subject-code-input");
+      const marksInput = row.querySelector(".calc-marks-obtained");
+      const maxMarksInput = row.querySelector(".calc-max-marks");
+      const pctBadge = row.querySelector(".row-pct-badge");
+      const gradeBadge = row.querySelector(".row-grade-badge");
+      const gradeHidden = row.querySelector(".calc-grade-hidden");
+
+      const name = nameInput && nameInput.value.trim() ? nameInput.value.trim() : `Subject ${idx + 1}`;
+      const code = codeInput ? codeInput.value.trim() : "";
+      const rawMarks = marksInput ? marksInput.value.trim() : "";
+      const rawMax = maxMarksInput ? maxMarksInput.value.trim() : "100";
+
+      let marksObt = rawMarks !== "" && !isNaN(parseFloat(rawMarks)) ? parseFloat(rawMarks) : null;
+      let maxM = rawMax !== "" && !isNaN(parseFloat(rawMax)) && parseFloat(rawMax) > 0 ? parseFloat(rawMax) : 100.0;
+
+      if (marksObt !== null) {
+        if (marksObt < 0) {
+          validationErrors.push(`${name}: Marks cannot be negative.`);
+          marksObt = 0;
+        } else if (marksObt > maxM) {
+          validationErrors.push(`${name}: Marks (${marksObt}) cannot exceed maximum marks (${maxM}).`);
+          marksObt = maxM;
+        }
+      }
+
+      let subPct = 0.0;
+      let gradeInfo = { letter: "P", is_pass: true };
+
+      if (marksObt !== null) {
+        evaluatedCount++;
+        subPct = roundHalfUp2((marksObt / maxM) * 100.0);
+        gradeInfo = getGradeInfo(subPct, scaleKey);
+        totalMarksObtained += marksObt;
+        totalMaxMarks += maxM;
+        if (gradeInfo.is_pass) {
+          passedCount++;
+        } else {
+          failedCount++;
+        }
+      }
+
+      if (pctBadge) {
+        pctBadge.textContent = marksObt !== null ? `${subPct.toFixed(2)}%` : "—";
+      }
+
+      if (gradeBadge) {
+        if (marksObt === null) {
+          gradeBadge.textContent = "Pending";
+          gradeBadge.style.background = "rgba(139, 92, 246, 0.2)";
+          gradeBadge.style.color = "#c4b5fd";
+          gradeBadge.style.borderColor = "rgba(139, 92, 246, 0.4)";
+        } else if (gradeInfo.is_pass) {
+          gradeBadge.textContent = `Pass (${gradeInfo.letter})`;
+          gradeBadge.style.background = "rgba(16, 185, 129, 0.2)";
+          gradeBadge.style.color = "#34d399";
+          gradeBadge.style.borderColor = "rgba(16, 185, 129, 0.4)";
+        } else {
+          gradeBadge.textContent = `Fail (${gradeInfo.letter})`;
+          gradeBadge.style.background = "rgba(239, 68, 68, 0.2)";
+          gradeBadge.style.color = "#f87171";
+          gradeBadge.style.borderColor = "rgba(239, 68, 68, 0.4)";
+        }
+      }
+      if (gradeHidden) {
+        gradeHidden.value = gradeInfo.letter;
+      }
+
+      subjectResults.push({
+        name: name,
+        code: code,
+        marks_obtained: marksObt,
+        max_marks: maxM,
+        percentage: subPct,
+        grade_letter: gradeInfo.letter,
+        is_pass: gradeInfo.is_pass,
+      });
+    });
+
+    // Display validation alerts if any
+    const alertBox = document.getElementById("calcAlertContainer");
+    const alertText = document.getElementById("calcAlertText");
+    if (validationErrors.length > 0 && alertBox && alertText) {
+      alertText.textContent = validationErrors.join(" | ");
+      alertBox.style.display = "block";
+    } else if (alertBox) {
+      alertBox.style.display = "none";
+    }
+
+    const actualMarksPct = totalMaxMarks > 0 ? roundHalfUp2((totalMarksObtained / totalMaxMarks) * 100.0) : 0.0;
+    const sgpa = totalMaxMarks > 0 ? roundHalfUp2((totalMarksObtained / totalMaxMarks) * maxScale) : 0.0;
+
+    // Update Subject Entry Table Footer Totals
+    if (calcTableTotalMarks) calcTableTotalMarks.textContent = totalMarksObtained.toFixed(1);
+    if (calcTableTotalMax) calcTableTotalMax.textContent = `/ ${totalMaxMarks.toFixed(0)}`;
+    if (calcTableActualPct) calcTableActualPct.textContent = `${actualMarksPct.toFixed(2)}%`;
+    if (calcTableSgpa) calcTableSgpa.textContent = `SGPA: ${sgpa.toFixed(2)}`;
+    if (calcTableTotalCredits) calcTableTotalCredits.textContent = `${evaluatedCount} Subj`;
+
+    // Compute Provisional CGPA combining exact unrounded marks across saved semesters
+    const curSemNum = parseInt(semSelect ? semSelect.value : (document.getElementById("calcSemNumber") ? document.getElementById("calcSemNumber").value : 1)) || 1;
+    const otherSems = existingSemestersData.filter(s => s.semester_number !== curSemNum && (Number(s.max_marks) || 0) > 0);
+    const otherObt = otherSems.reduce((sum, s) => sum + (Number(s.marks_obtained) || 0), 0);
+    const otherMax = otherSems.reduce((sum, s) => sum + (Number(s.max_marks) || 0), 0);
+
+    const combObt = otherObt + totalMarksObtained;
+    const combMax = otherMax + totalMaxMarks;
+    const provisionalCgpa = combMax > 0 ? roundHalfUp2((combObt / combMax) * maxScale) : 0.0;
+    const cumulativePct = combMax > 0 ? roundHalfUp2((combObt / combMax) * 100.0) : 0.0;
+    const totalTermsCount = otherSems.length + (totalMaxMarks > 0 ? 1 : 0);
+
+    // Top Summary Cards
+    animateNumber(sgpaOut, sgpa, 2);
+    if (calcSgpaHeading) calcSgpaHeading.textContent = "Semester SGPA";
+    if (calcSgpaModeBadge) {
+      calcSgpaModeBadge.textContent = "Marks-Based";
+      calcSgpaModeBadge.style.background = "rgba(6, 182, 212, 0.15)";
+      calcSgpaModeBadge.style.color = "#38bdf8";
+    }
+    if (calcPointsLabel) calcPointsLabel.textContent = "Evaluated Subjects:";
+    if (pointsOut) pointsOut.textContent = `${evaluatedCount} of ${rows.length}`;
+
+    animateNumber(actualPctOut, actualMarksPct, 2, "%");
+    if (calcConversionLabel) calcConversionLabel.textContent = "Combined CGPA:";
+    animateNumber(officialPctOut, provisionalCgpa, 2);
+    if (officialPctOut) {
+      officialPctOut.style.fontSize = "1.25rem";
+      officialPctOut.style.color = "#a78bfa";
+    }
+    if (calcFormulaFootnote) {
+      calcFormulaFootnote.textContent = "Formula: SGPA = (Obtained Marks / Max Marks) × 10";
+    }
+
+    if (creditsOut) creditsOut.textContent = totalMarksObtained.toFixed(1).replace(/\.0$/, "");
+    if (calcCreditsHeading) calcCreditsHeading.textContent = "Total Marks & Status";
+    if (calcCreditsUnit) calcCreditsUnit.textContent = `/ ${totalMaxMarks.toFixed(0)} Marks`;
+    if (totalMarksOut) totalMarksOut.textContent = `${passedCount} Pass • ${failedCount} Fail`;
+    if (gaugeVal) animateNumber(gaugeVal, sgpa, 2);
+    if (gaugeMax) gaugeMax.textContent = `/ ${maxScale.toFixed(1)} Scale`;
+
+    if (statusBadge) {
+      if (failedCount > 0) {
+        statusBadge.textContent = `${failedCount} Fail`;
+        statusBadge.style.background = "rgba(239, 68, 68, 0.2)";
+        statusBadge.style.color = "#f87171";
+      } else {
+        statusBadge.textContent = evaluatedCount > 0 ? "All Clear" : "Clean";
+        statusBadge.style.background = "rgba(16, 185, 129, 0.2)";
+        statusBadge.style.color = "#34d399";
+      }
+    }
+
+    if (perfBadge) {
+      if (evaluatedCount === 0) {
+        perfBadge.textContent = "Awaiting Input";
+        perfBadge.style.color = "#c4b5fd";
+      } else if (sgpa >= 9.0) {
+        perfBadge.textContent = "Outstanding Distinction";
+        perfBadge.style.color = "#a78bfa";
+      } else if (sgpa >= 8.0) {
+        perfBadge.textContent = "Excellent Performance";
+        perfBadge.style.color = "#38bdf8";
+      } else if (sgpa >= 6.5) {
+        perfBadge.textContent = "First Class Standing";
+        perfBadge.style.color = "#34d399";
+      } else if (sgpa >= 5.0) {
+        perfBadge.textContent = "Average Standing";
+        perfBadge.style.color = "#fbbf24";
+      } else {
+        perfBadge.textContent = "Needs Improvement";
+        perfBadge.style.color = "#f87171";
+      }
+    }
+
+    drawGauge(sgpa, maxScale);
+
+    // Results Dashboard Section
+    animateNumber(resSgpa, sgpa, 2);
+    if (resSgpaTitle) resSgpaTitle.textContent = "Semester SGPA";
+    if (resSgpaFormulaTag) resSgpaFormulaTag.textContent = "(Obtained / Max) × 10";
+
+    animateNumber(resCgpa, provisionalCgpa, 2);
+    if (resCgpaMethodBadge) {
+      resCgpaMethodBadge.textContent = "Marks-Based";
+      resCgpaMethodBadge.style.background = "rgba(139, 92, 246, 0.18)";
+      resCgpaMethodBadge.style.color = "#c4b5fd";
+    }
+    if (resCgpaMeta) {
+      resCgpaMeta.textContent = combMax > 0
+        ? `Cumulative (${combObt.toFixed(1).replace(/\.0$/, "")} / ${combMax.toFixed(0)} Marks)`
+        : "Combined Marks Across Terms";
+    }
+    if (resCgpaConvPct) {
+      resCgpaConvPct.textContent = `${totalTermsCount} Term${totalTermsCount === 1 ? "" : "s"}`;
+    }
+    if (resStandingBadge && perfBadge) resStandingBadge.textContent = perfBadge.textContent;
+
+    animateNumber(resActualPct, actualMarksPct, 2, "%");
+    if (resConversionLabel) resConversionLabel.textContent = "Cumulative %:";
+    animateNumber(resOfficialPct, cumulativePct, 2, "%");
+    if (resOfficialPct) {
+      resOfficialPct.style.fontSize = "1.4rem";
+      resOfficialPct.style.color = "#a78bfa";
+    }
+    if (resFormulaFootnote) {
+      resFormulaFootnote.textContent = "Percentage = (Obtained Marks / Maximum Marks) × 100";
+    }
+
+    animateNumber(resMarksTotal, totalMarksObtained, 1);
+    if (resMaxMarksTotal) resMaxMarksTotal.textContent = `/ ${totalMaxMarks.toFixed(0)}`;
+
+    const overallGradeInfo = getGradeInfo(actualMarksPct, scaleKey);
+    if (resOverallGrade) resOverallGrade.textContent = evaluatedCount > 0 ? overallGradeInfo.letter : "—";
+    animateNumber(resPassedCount, passedCount, 0);
+    animateNumber(resFailedCount, failedCount, 0);
+
+    if (resStatusMessage) {
+      if (evaluatedCount === 0) {
+        resStatusMessage.textContent = "Awaiting Course Input";
+        resStatusMessage.style.color = "#94a3b8";
+      } else if (failedCount === 0) {
+        resStatusMessage.textContent = "All Clear • Passed All Subjects";
+        resStatusMessage.style.color = "#34d399";
+      } else {
+        resStatusMessage.textContent = `Failed in ${failedCount} Subject(s)`;
+        resStatusMessage.style.color = "#f87171";
+      }
+    }
+
+    if (resFooterStatus) {
+      if (evaluatedCount === 0) {
+        resFooterStatus.textContent = "Pending";
+        resFooterStatus.style.color = "#94a3b8";
+      } else if (failedCount === 0) {
+        resFooterStatus.textContent = "Passed";
+        resFooterStatus.style.color = "#34d399";
+      } else {
+        resFooterStatus.textContent = `Fail (${failedCount})`;
+        resFooterStatus.style.color = "#f87171";
+      }
+    }
+
+    if (resFooterMarks) resFooterMarks.textContent = totalMarksObtained.toFixed(1);
+    if (resFooterCredits) resFooterCredits.textContent = totalMaxMarks.toFixed(0);
+    if (resFooterSgpa) resFooterSgpa.textContent = `${actualMarksPct.toFixed(2)}% (SGPA: ${sgpa.toFixed(2)})`;
+
+    // Populate Subject-wise Marks Audit Table (6 columns)
+    if (resSubjectsTableBody) {
+      resSubjectsTableBody.innerHTML = "";
+      if (subjectResults.length === 0) {
+        resSubjectsTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:24px;">No subject entries found. Enter subjects above to see live evaluation.</td></tr>`;
+      } else {
+        subjectResults.forEach((sub) => {
+          const tr = document.createElement("tr");
+          tr.className = "animate-fade-in";
+          tr.style.borderBottom = "1px solid rgba(139, 92, 246, 0.1)";
+
+          const obtCell = sub.marks_obtained !== null ? sub.marks_obtained.toFixed(1) : `<span style="color:#64748b;">—</span>`;
+          const pctCell = sub.marks_obtained !== null ? `${sub.percentage.toFixed(2)}%` : `<span style="color:#64748b;">—</span>`;
+          const statusPill = sub.marks_obtained === null
+            ? `<span class="badge" style="background:rgba(139, 92, 246, 0.15); color:#c4b5fd; font-size: 0.6875rem; font-weight:700;">Pending</span>`
+            : (sub.is_pass
+              ? `<span class="badge" style="background:rgba(16, 185, 129, 0.15); color:#34d399; font-size: 0.6875rem; font-weight:700; border:1px solid rgba(16, 185, 129, 0.3);">Pass</span>`
+              : `<span class="badge" style="background:rgba(239, 68, 68, 0.15); color:#f87171; font-size: 0.6875rem; font-weight:700; border:1px solid rgba(239, 68, 68, 0.3);">Fail</span>`);
+
+          tr.innerHTML = `
+            <td><strong style="color:#ffffff;">${escapeHtml(sub.name)}</strong></td>
+            <td><code>${escapeHtml(sub.code || "—")}</code></td>
+            <td style="text-align:right; font-weight:600; color:#38bdf8;">${obtCell}</td>
+            <td style="text-align:right; color:#94a3b8;">${sub.max_marks.toFixed(0)}</td>
+            <td style="text-align:right; font-weight:700; color:#34d399;">${pctCell}</td>
+            <td style="text-align:center;">${statusPill}</td>
+          `;
+          resSubjectsTableBody.appendChild(tr);
+        });
+      }
+    }
+
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  }
+
+  tableBody.addEventListener("click", (e) => {
+    const btn = e.target.closest(".calc-remove-btn");
+    if (!btn) return;
+    const row = btn.closest(".calc-row");
+    if (tableBody.querySelectorAll(".calc-row").length <= 1) {
+      alert("At least one subject row must be maintained.");
+      return;
+    }
+    if (row) {
+      row.remove();
+      performLiveCalculation();
+    }
+  });
+
+  tableBody.addEventListener("input", () => performLiveCalculation());
+  tableBody.addEventListener("change", () => performLiveCalculation());
+
+  if (scaleSelect) {
+    scaleSelect.addEventListener("change", () => performLiveCalculation());
+  }
+
+  const semSelect = document.getElementById("calcSemesterSelect");
+  const academicTermInput = document.getElementById("calcAcademicTerm");
+  const syncStatusBadge = document.getElementById("syncStatusBadge");
+  const syncStatusText = document.getElementById("syncStatusText");
+  const saveBtnText = document.getElementById("saveSemesterBtnText");
+
+  async function loadSemesterData(semNum) {
+    if (!semSelect) return;
+    try {
+      const resp = await fetch(`/calculator/api/semester/${semNum}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+
+      tableBody.innerHTML = "";
+
+      if (data.exists && data.subjects && data.subjects.length > 0) {
+        if (academicTermInput) academicTermInput.value = data.academic_term || `Semester ${semNum}`;
+        if (syncStatusBadge && syncStatusText) {
+          syncStatusBadge.style.background = "rgba(16, 185, 129, 0.15)";
+          syncStatusBadge.style.color = "#34d399";
+          syncStatusBadge.style.borderColor = "rgba(16, 185, 129, 0.35)";
+          syncStatusText.textContent = `Synced with Records (${data.subjects.length} Subjects)`;
+        }
+        if (saveBtnText) {
+          saveBtnText.textContent = `Update Semester ${semNum} in Academic Records`;
+        }
+
+        data.subjects.forEach((s) => {
+          addNewSubjectRow(
+            s.course_name,
+            s.course_code || "",
+            s.marks_obtained !== null && s.marks_obtained !== undefined ? s.marks_obtained : "",
+            s.max_marks || 100,
+            s.grade_letter || "P"
+          );
+        });
+      } else {
+        if (academicTermInput) academicTermInput.value = `Semester ${semNum} (Autumn 2024)`;
+        if (syncStatusBadge && syncStatusText) {
+          syncStatusBadge.style.background = "rgba(139, 92, 246, 0.15)";
+          syncStatusBadge.style.color = "#c4b5fd";
+          syncStatusBadge.style.borderColor = "rgba(139, 92, 246, 0.3)";
+          syncStatusText.textContent = `New Semester Draft (Empty)`;
+        }
+        if (saveBtnText) {
+          saveBtnText.textContent = `Save as Semester ${semNum} in Academic Records`;
+        }
+
+        addNewSubjectRow("Subject 1", `CS${semNum}01`, "", "100");
+        addNewSubjectRow("Subject 2", `CS${semNum}02`, "", "100");
+        addNewSubjectRow("Subject 3", `CS${semNum}03`, "", "100");
+      }
+      performLiveCalculation();
+    } catch (err) {
+      console.error("Failed to load semester data", err);
+    }
+  }
+
+  if (semSelect) {
+    semSelect.addEventListener("change", (e) => loadSemesterData(e.target.value));
+  }
+
+  function addNewSubjectRow(name = "", code = "", marks = "", max = "100", gradeLetter = "P") {
+    const count = tableBody.querySelectorAll(".calc-row").length + 1;
+    const tr = document.createElement("tr");
+    tr.className = "calc-row animate-fade-in";
+    tr.dataset.rowId = count;
+
+    tr.innerHTML = `
+      <td>
+        <input type="text" name="course_name[]" class="form-control subject-name-input" placeholder="Subject Name" value="${escapeHtml(name || 'Subject ' + count)}" required style="font-size: 0.8125rem;">
+      </td>
+      <td>
+        <input type="text" name="course_code[]" class="form-control subject-code-input" placeholder="e.g. CS10${count}" value="${escapeHtml(code)}" style="font-size: 0.75rem; font-family: var(--font-family-mono);">
+      </td>
+      <td>
+        <input type="number" step="0.5" min="0" max="1000" name="marks_obtained[]" class="form-control calc-marks-obtained" placeholder="Marks" value="${escapeHtml(marks)}" style="text-align: center; font-weight: 700; color: #38bdf8; font-size: 0.8125rem;">
+      </td>
+      <td>
+        <input type="number" step="1" min="1" max="1000" name="max_marks[]" class="form-control calc-max-marks" placeholder="100" value="${escapeHtml(max)}" style="text-align: center; font-size: 0.8125rem;">
+      </td>
+      <td style="text-align: center;">
+        <span class="badge row-pct-badge" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; font-size: 0.78rem; border: 1px solid rgba(56, 189, 248, 0.35); font-variant-numeric: tabular-nums; min-width: 62px; justify-content: center;">
+          —
+        </span>
+      </td>
+      <td style="text-align: center;">
+        <div class="row-grade-display" style="display: inline-flex; align-items: center; gap: 6px;">
+          <span class="badge row-grade-badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd; font-weight: 700; font-size: 0.75rem; border: 1px solid rgba(139, 92, 246, 0.4);">
+            Pending
+          </span>
+          <input type="hidden" name="grade_letter[]" class="calc-grade-hidden" value="${escapeHtml(gradeLetter)}">
+        </div>
+      </td>
+      <td style="text-align: center;">
+        <button type="button" class="btn btn-ghost btn-sm calc-remove-btn" title="Remove row" style="color: #f87171; padding: 4px;">
+          <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+        </button>
+      </td>
+    `;
+    tableBody.appendChild(tr);
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+    performLiveCalculation();
+  }
+
+  if (addTopBtn) addTopBtn.addEventListener("click", () => addNewSubjectRow());
+  if (addBottomBtn) addBottomBtn.addEventListener("click", () => addNewSubjectRow());
+
+  if (sampleBtn) {
+    sampleBtn.addEventListener("click", () => {
+      tableBody.innerHTML = "";
+      const sampleSubjects = [
+        { name: "Mathematics", code: "MATH101", marks: "85", max: "100" },
+        { name: "Python", code: "CS102", marks: "92", max: "100" },
+        { name: "DBMS", code: "CS201", marks: "78", max: "100" },
+        { name: "Operating Systems", code: "CS202", marks: "88", max: "100" },
+        { name: "Computer Networks", code: "CS203", marks: "80", max: "100" },
+      ];
+      sampleSubjects.forEach(s => addNewSubjectRow(s.name, s.code, s.marks, s.max));
+      showToast("Loaded 5-subject marks example (423 / 500 = 84.60%, SGPA: 8.46)!", "info");
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      tableBody.innerHTML = "";
+      addNewSubjectRow("Subject 1", "CS101", "", "100");
+      addNewSubjectRow("Subject 2", "CS102", "", "100");
+      addNewSubjectRow("Subject 3", "CS103", "", "100");
+      showToast("Calculator reset to blank marks draft.", "info");
+    });
+  }
+
+  if (printBtn) {
+    printBtn.addEventListener("click", () => {
+      const calcForm = document.getElementById("calculatorForm");
+      const isAuth = {{ 'true' if current_user.is_authenticated else 'false' }};
+      if (isAuth && calcForm) {
+        const origAction = calcForm.getAttribute("action");
+        const origTarget = calcForm.getAttribute("target");
+        calcForm.setAttribute("action", "{{ url_for('reports.print_transcript') }}");
+        calcForm.setAttribute("target", "_blank");
+        calcForm.submit();
+        setTimeout(() => {
+          calcForm.setAttribute("action", origAction);
+          if (origTarget) {
+            calcForm.setAttribute("target", origTarget);
+          } else {
+            calcForm.removeAttribute("target");
+          }
+        }, 120);
+      } else {
+        window.print();
+      }
+    });
+  }
+
+  if (calculateBtn) {
+    calculateBtn.addEventListener("click", () => {
+      const originalHTML = calculateBtn.innerHTML;
+      calculateBtn.innerHTML = `<i data-lucide="loader" class="animate-spin" style="width: 18px; height: 18px;"></i> <span>Calculating...</span>`;
+      if (window.lucide) window.lucide.createIcons();
+
+      setTimeout(() => {
+        calculateBtn.innerHTML = originalHTML;
+        if (window.lucide) window.lucide.createIcons();
+
+        performLiveCalculation();
+
+        const resultsSection = document.getElementById("resultsDashboardSection");
+        if (resultsSection) {
+          resultsSection.classList.remove("animate-pulse-glow");
+          void resultsSection.offsetWidth;
+          resultsSection.classList.add("animate-pulse-glow");
+          resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        const calculatedSgpa = sgpaOut ? sgpaOut.textContent : "0.00";
+        const calculatedPct = actualPctOut ? actualPctOut.textContent : "0.00%";
+        showToast(
+          `Marks-based calculation complete: ${calculatedPct} • SGPA ${calculatedSgpa} / 10`,
+          "success"
+        );
+      }, 200);
+    });
+  }
+
+  performLiveCalculation();
+
+  // =========================================================================
+  // CALCULATOR MODE SWITCHER (SEMESTER-WISE SGPA vs YEAR-WISE CGPA)
+  // =========================================================================
+  const modeTabSemester = document.getElementById("modeTabSemester");
+  const modeTabYearwise = document.getElementById("modeTabYearwise");
+  const semesterWisePanel = document.getElementById("semesterWisePanel");
+  const yearWisePanel = document.getElementById("yearWisePanel");
+
+  function switchCalculatorMode(mode) {
+    const isYw = mode === "yearwise";
+    if (modeTabSemester) {
+      modeTabSemester.classList.toggle("is-active", !isYw);
+      modeTabSemester.setAttribute("aria-selected", String(!isYw));
+    }
+    if (modeTabYearwise) {
+      modeTabYearwise.classList.toggle("is-active", isYw);
+      modeTabYearwise.setAttribute("aria-selected", String(isYw));
+    }
+    if (semesterWisePanel) semesterWisePanel.style.display = isYw ? "none" : "";
+    if (yearWisePanel) yearWisePanel.style.display = isYw ? "" : "none";
+
+    if (isYw && typeof window.refreshYearwiseCalculatorUI === "function") {
+      window.refreshYearwiseCalculatorUI();
+    }
+  }
+
+  if (modeTabSemester) {
+    modeTabSemester.addEventListener("click", () => switchCalculatorMode("semester"));
+  }
+  if (modeTabYearwise) {
+    modeTabYearwise.addEventListener("click", () => switchCalculatorMode("yearwise"));
+  }
+
+  if (window.location.hash === "#yearwise") {
+    switchCalculatorMode("yearwise");
+  }
+});
+</script>
+{% endblock %}

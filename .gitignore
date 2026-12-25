@@ -59,3 +59,14 @@ htmlcov/
 *~
 .DS_Store
 Thumbs.db
+
+# Vercel & Agent Internal
+.vercel/
+.agent/
+.agents/
+.backups/
+
+# Uploaded user media
+app/static/uploads/avatars/*
+!app/static/uploads/avatars/.gitkeep
+

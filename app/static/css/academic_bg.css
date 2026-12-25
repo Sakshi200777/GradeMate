@@ -1,0 +1,565 @@
+/**
+ * GradeMate Premium 3D Interactive Academic Background System
+ * - Sculpted isometric graduation cap & stacked books on cyan/violet glass platform
+ * - Futuristic holographic AI Report Card with glowing grade & chart readouts
+ * - Multi-plane depth separation, interactive cursor parallax + 3D tilt + proximity glow
+ * - Calm continuous float animations with strict pointer-events: none behind all UI
+ * - Respects prefers-reduced-motion and adapts cleanly to mobile/tablet/desktop
+ */
+
+/* Base Canvas Gradient on Body so Translucent Glass UI Reveals 3D Stage */
+body {
+  background: radial-gradient(circle at 22% 16%, #18133b 0%, #090b1d 46%, #050712 100%);
+  background-attachment: fixed;
+}
+
+/* Fixed Full-Viewport 3D Perspective Stage */
+.academic-bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none !important;
+  overflow: hidden;
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Ambient Lighting Orbs (Violet, Electric Blue, Cyan Atmosphere) */
+.academic-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(88px);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.academic-orb-violet {
+  width: 580px;
+  height: 580px;
+  top: -130px;
+  left: 14%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.30) 0%, rgba(109, 40, 217, 0.11) 55%, transparent 76%);
+  animation: orbDriftA 22s ease-in-out infinite alternate;
+}
+
+.academic-orb-cyan {
+  width: 520px;
+  height: 520px;
+  bottom: -150px;
+  right: 6%;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.25) 0%, rgba(59, 130, 246, 0.10) 55%, transparent 76%);
+  animation: orbDriftB 26s ease-in-out infinite alternate;
+}
+
+.academic-orb-indigo {
+  width: 420px;
+  height: 420px;
+  top: 40%;
+  right: 28%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.20) 0%, rgba(56, 189, 248, 0.08) 60%, transparent 78%);
+  animation: orbDriftC 20s ease-in-out infinite alternate;
+}
+
+@keyframes orbDriftA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(55px, 35px, 0) scale(1.1); }
+}
+
+@keyframes orbDriftB {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-45px, -40px, 0) scale(1.08); }
+}
+
+@keyframes orbDriftC {
+  0% { transform: translate3d(0, 0, 0) scale(0.95); }
+  100% { transform: translate3d(30px, -25px, 0) scale(1.06); }
+}
+
+/* Subtle Architectural 3D Perspective Grid Horizon */
+.academic-bg-grid {
+  position: absolute;
+  inset: -20%;
+  background-image:
+    linear-gradient(to right, rgba(139, 92, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse 84% 72% at 55% 45%, rgba(0, 0, 0, 0.72) 15%, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 72% at 55% 45%, rgba(0, 0, 0, 0.72) 15%, transparent 82%);
+  transform: rotateX(55deg) translateY(120px) scale(1.3);
+  transform-origin: center center;
+  opacity: 0.78;
+}
+
+/* ==========================================================================
+   3D Object Outer Parallax Wrapper & Inner Float Layer
+   ========================================================================== */
+.academic-obj-parallax {
+  position: absolute;
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.academic-obj-float {
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: academicFloatSmooth var(--float-dur, 9s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+@keyframes academicFloatSmooth {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotateZ(var(--base-rz, 0deg)) rotateX(var(--base-rx, 0deg)) rotateY(var(--base-ry, 0deg));
+  }
+  50% {
+    transform: translate3d(0, var(--float-y, -14px), 20px) rotateZ(calc(var(--base-rz, 0deg) + var(--sway-rz, 2.5deg))) rotateX(calc(var(--base-rx, 0deg) + 4deg)) rotateY(calc(var(--base-ry, 0deg) - 4deg));
+  }
+}
+
+/* Shared Luminous Glassmorphism 3D Surface */
+.obj-glass-surface {
+  position: relative;
+  background: linear-gradient(145deg, rgba(32, 27, 74, 0.74) 0%, rgba(14, 16, 42, 0.84) 100%);
+  border: 1px solid rgba(168, 85, 247, calc(0.32 + var(--proximity, 0) * 0.45));
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 22px 46px -12px rgba(2, 4, 16, 0.78),
+    0 0 calc(26px + var(--proximity, 0) * 32px) rgba(139, 92, 246, calc(0.20 + var(--proximity, 0) * 0.34)),
+    0 0 calc(16px + var(--proximity, 0) * 22px) rgba(56, 189, 248, calc(0.10 + var(--proximity, 0) * 0.24)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* 3D Extruded Depth Rim Highlight */
+.obj-glass-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border-bottom: 3px solid rgba(168, 85, 247, 0.34);
+  border-right: 2px solid rgba(56, 189, 248, 0.24);
+  pointer-events: none;
+}
+
+/* Depth Layer Atmospheric Opacity & Blur (Visible Around Glass UI Gaps) */
+.depth-far {
+  opacity: 0.44;
+  filter: blur(0.6px);
+}
+.depth-mid {
+  opacity: 0.68;
+}
+.depth-near {
+  opacity: 0.84;
+}
+
+/* ==========================================================================
+   Object Placements & Specific 3D Academic Models
+   ========================================================================== */
+
+/* Centered Viewport Container (Aligns Hero Illustration Inside Main Content Area) */
+.academic-center-stage {
+  position: absolute;
+  top: var(--header-height, 64px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 3.5rem;
+  pointer-events: none;
+}
+
+body:has(.app-shell) .academic-center-stage,
+.academic-bg-stage.has-sidebar .academic-center-stage {
+  left: var(--sidebar-width, 260px);
+}
+
+/* 1. HERO: 3D Graduation Cap on Stacked Books & Cyan Glass Pedestal (Centered) */
+.pos-gradcap-stack {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: 1;
+}
+.obj-3d-pedestal-wrap {
+  filter: drop-shadow(0 18px 34px rgba(124, 58, 237, calc(0.35 + var(--proximity, 0) * 0.35)))
+          drop-shadow(0 0 18px rgba(56, 189, 248, calc(0.24 + var(--proximity, 0) * 0.30)));
+}
+.hero-3d-svg {
+  display: block;
+}
+
+/* 2. HERO: Futuristic Holographic AI Report Card (Mid-Right Zone) */
+.pos-hologram-report { top: 28%; right: 2.5%; }
+.obj-holo-report {
+  width: 196px;
+  padding: 14px 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(16, 28, 62, 0.72) 0%, rgba(28, 18, 64, 0.82) 100%);
+  border-color: rgba(56, 189, 248, calc(0.45 + var(--proximity, 0) * 0.45));
+  box-shadow:
+    0 24px 48px -12px rgba(2, 6, 23, 0.8),
+    0 0 calc(28px + var(--proximity, 0) * 26px) rgba(56, 189, 248, 0.26),
+    inset 0 1px 0 rgba(186, 230, 253, 0.25);
+}
+.holo-report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+}
+.holo-title {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #e0f2fe;
+}
+.holo-badge {
+  font-size: 7.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+.holo-grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+}
+.holo-grade-row.amber {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+.holo-grade-row.rose {
+  background: rgba(244, 63, 94, 0.08);
+  border-color: rgba(251, 113, 133, 0.28);
+  margin-bottom: 0;
+}
+.holo-avatar-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.holo-avatar-dot.cyan { background: radial-gradient(circle, #67e8f9, #0284c7); box-shadow: 0 0 8px rgba(56, 189, 248, 0.65); }
+.holo-avatar-dot.violet { background: radial-gradient(circle, #e9d5ff, #7c3aed); box-shadow: 0 0 8px rgba(168, 85, 247, 0.65); }
+.holo-avatar-dot.amber { background: radial-gradient(circle, #fde68a, #d97706); box-shadow: 0 0 8px rgba(251, 191, 36, 0.55); }
+.holo-avatar-dot.rose { background: radial-gradient(circle, #fecdd3, #e11d48); box-shadow: 0 0 8px rgba(244, 63, 94, 0.55); }
+.holo-letter {
+  font-size: 11px;
+  font-weight: 800;
+  width: 20px;
+}
+.holo-letter.cyan { color: #67e8f9; }
+.holo-letter.violet { color: #d8b4fe; }
+.holo-letter.amber { color: #fcd34d; }
+.holo-letter.rose { color: #fda4af; }
+.holo-mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 12px;
+  flex: 1;
+}
+.holo-mini-bars span {
+  flex: 1;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #38bdf8, #8b5cf6);
+}
+.holo-mini-bars span:nth-child(1) { height: 55%; }
+.holo-mini-bars span:nth-child(2) { height: 85%; }
+.holo-mini-bars span:nth-child(3) { height: 100%; }
+.holo-pct {
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.holo-bottom-flare {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -6px;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #a855f7, transparent);
+  filter: blur(3px);
+  opacity: 0.85;
+}
+
+/* 3. 3D Scientific Calculator (Top-Right Perimeter) */
+.pos-calculator { top: 8%; right: 5%; }
+.obj-calculator {
+  width: 124px;
+  padding: 12px;
+  border-radius: 20px;
+}
+.calc-3d-screen {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(139, 92, 246, 0.25));
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  border-radius: 10px;
+  padding: 7px 9px;
+  text-align: right;
+  margin-bottom: 10px;
+}
+.calc-3d-val {
+  font-family: var(--font-family-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #67e8f9;
+  line-height: 1.1;
+}
+.calc-3d-sub {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #c4b5fd;
+}
+.calc-3d-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.calc-3d-key {
+  height: 16px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(168, 85, 247, 0.24);
+}
+.calc-3d-key.accent {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.75), rgba(56, 189, 248, 0.65));
+}
+
+/* 4. 3D CGPA Circular Progress Ring (Lower-Right Edge) */
+.pos-cgpa-ring { bottom: 26%; right: 4%; }
+.obj-cgpa-ring {
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.ring-svg-spin {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  transform: rotate(-90deg);
+}
+.ring-svg-arc {
+  stroke-dasharray: 282;
+  stroke-dashoffset: 48;
+  animation: ringPulse 6s ease-in-out infinite alternate;
+}
+@keyframes ringPulse {
+  0% { stroke-dashoffset: 68; }
+  100% { stroke-dashoffset: 32; }
+}
+
+/* 5. 3D Bar Chart Performance Card (Bottom-Left Zone) */
+.pos-barchart { bottom: 9%; left: 21%; }
+.obj-barchart {
+  width: 152px;
+  padding: 12px 14px;
+}
+.bars-3d-wrap {
+  height: 54px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 7px;
+  padding-top: 6px;
+}
+.bar-3d-col {
+  flex: 1;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #38bdf8 0%, #8b5cf6 100%);
+  transform-origin: bottom;
+  animation: barWave 4.5s ease-in-out infinite alternate;
+}
+.bar-3d-col:nth-child(2) { animation-delay: -1.1s; background: linear-gradient(180deg, #2dd4bf 0%, #6366f1 100%); }
+.bar-3d-col:nth-child(3) { animation-delay: -2.2s; }
+.bar-3d-col:nth-child(4) { animation-delay: -3.3s; background: linear-gradient(180deg, #a855f7 0%, #3b82f6 100%); }
+@keyframes barWave {
+  0% { transform: scaleY(0.75); }
+  100% { transform: scaleY(1.05); }
+}
+
+/* 6. 3D Floating SGPA Trend Pill (Upper-Mid Right Open Zone, Clear of Headings) */
+.pos-sgpa-pill { top: 24%; right: 24%; }
+.obj-sgpa-pill {
+  padding: 10px 15px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 7. Floating 3D Grade Badges (O, A+, A, B) */
+.pos-grade-o { top: 36%; left: 19%; }
+.pos-grade-aplus { bottom: 10%; right: 16%; }
+.pos-grade-a { top: 24%; right: 19%; }
+.pos-grade-bplus { bottom: 26%; left: 34%; }
+
+.obj-grade-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.obj-grade-letter {
+  font-size: 18px;
+  line-height: 1;
+}
+.obj-grade-pts {
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+/* 8. 3D Mathematical Formula Cards (Positioned Away From Headings) */
+.pos-formula-1 { top: 59%; left: 20%; }
+.pos-formula-2 { bottom: 13%; right: 31%; }
+.obj-formula-chip {
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-family: var(--font-family-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #d8b4fe;
+  white-space: nowrap;
+}
+
+/* 9. Floating 3D Geometric Glowing Academic Orbs */
+.pos-sphere-1 { top: 47%; left: 46%; }
+.pos-sphere-2 { bottom: 38%; right: 32%; }
+.obj-3d-sphere {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.obj-3d-sphere-violet {
+  background: radial-gradient(circle at 30% 28%, #f5d0fe 0%, #9333ea 45%, #3b0764 100%);
+  box-shadow: 0 12px 26px rgba(147, 51, 234, calc(0.4 + var(--proximity, 0) * 0.4));
+}
+.obj-3d-sphere-cyan {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  background: radial-gradient(circle at 30% 28%, #e0f2fe 0%, #06b6d4 45%, #1e3a8a 100%);
+  box-shadow: 0 12px 24px rgba(6, 182, 212, calc(0.35 + var(--proximity, 0) * 0.35));
+}
+
+/* 10. 3D Academic Certificate / Achievement Seal */
+.pos-certificate { bottom: 7%; left: 52%; }
+.obj-certificate {
+  width: 148px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.folio-line {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.3);
+  margin-bottom: 6px;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Laptop & Mobile)
+   ========================================================================== */
+@media (max-width: 1200px) {
+  .hide-on-laptop {
+    display: none !important;
+  }
+  .depth-near {
+    opacity: 0.56;
+  }
+  .depth-mid {
+    opacity: 0.42;
+  }
+}
+
+@media (max-width: 900px) {
+  .hide-on-mobile {
+    display: none !important;
+  }
+  .academic-center-stage {
+    left: 0 !important;
+    padding-top: 2.5rem;
+  }
+  .academic-obj-parallax {
+    transform: none !important;
+  }
+  .pos-gradcap-stack .obj-3d-pedestal-wrap {
+    transform: scale(0.8);
+  }
+  .pos-calculator { top: 14%; right: 4%; transform: scale(0.84) !important; transform-origin: top right; }
+  .pos-cgpa-ring { bottom: 8%; right: 4%; transform: scale(0.84) !important; transform-origin: bottom right; }
+  .pos-grade-o { top: 44%; left: 4%; transform: scale(0.85) !important; }
+  .depth-near { opacity: 0.42; }
+  .depth-mid { opacity: 0.30; }
+}
+
+@media (max-width: 768px) {
+  body:has(.app-shell) .academic-center-stage,
+  .academic-bg-stage.has-sidebar .academic-center-stage {
+    left: 0 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .academic-orb {
+    filter: blur(55px);
+    animation: none !important;
+  }
+  .academic-bg-grid {
+    display: none;
+  }
+  .depth-near { opacity: 0.30; }
+  .depth-mid { opacity: 0.22; }
+}
+
+/* Respect Reduced Motion Accessibility Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .academic-orb,
+  .academic-obj-float,
+  .ring-svg-arc,
+  .bar-3d-col {
+    animation: none !important;
+  }
+  .academic-obj-parallax {
+    transform: none !important;
+  }
+}

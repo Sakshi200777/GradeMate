@@ -1,0 +1,531 @@
+{% extends "app_layout.html" %}
+
+{% set active_page = "settings" %}
+{% block title %}Settings & Preferences — GradeMate{% endblock %}
+{% block topbar_title %}Preferences & Settings{% endblock %}
+
+{% block app_content %}
+<div class="animate-fade-in page-fluid-wrapper">
+  <div class="page-header" style="margin-bottom: var(--space-6);">
+    <div>
+      <h1 class="page-title">Student Profile & Academic Settings</h1>
+      <p class="page-subtitle">Configure your preferred grading scales, display typography, target CGPA goals, and personal security.</p>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       DISPLAY & ACCESSIBILITY: GLOBAL FONT SIZE PREFERENCES
+       ========================================================================= -->
+  <section id="displayAccessibilitySection" class="card" style="margin-bottom: 2.25rem; border-color: rgba(168, 85, 247, 0.30); background: linear-gradient(145deg, rgba(18, 20, 46, 0.58) 0%, rgba(13, 14, 34, 0.68) 100%); box-shadow: 0 14px 36px -8px rgba(4, 5, 16, 0.68), 0 0 26px rgba(139, 92, 246, 0.12);">
+    <div class="card-header" style="flex-wrap: wrap; gap: var(--space-3); background: linear-gradient(90deg, rgba(124, 58, 237, 0.14) 0%, rgba(6, 182, 212, 0.06) 100%);">
+      <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+        <div style="width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(56, 189, 248, 0.18)); border: 1px solid rgba(168, 85, 247, 0.4); display: flex; align-items: center; justify-content: center; color: #c4b5fd; flex-shrink: 0;">
+          <i data-lucide="type" style="width: 20px; height: 20px;"></i>
+        </div>
+        <div>
+          <h2 class="card-title" style="margin: 0;">Display & Accessibility</h2>
+          <p style="font-size: var(--font-size-xs); color: var(--color-text-secondary); margin: 2px 0 0 0;">Customize the text size across GradeMate for a comfortable reading experience.</p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;">
+        <span id="fontSizeSaveStatus" class="badge" style="background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.32);">
+          <i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i>
+          <span>Synced to Account</span>
+        </span>
+        <span id="fontSizeCurrentBadge" class="badge" style="background: linear-gradient(135deg, #7c3aed, #6366f1); color: #ffffff; font-weight: 700; font-size: var(--font-size-sm); padding: 0.35rem 0.75rem; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);">
+          {{ font_size_percent }}%
+        </span>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="grid grid-cols-2" style="gap: var(--space-6); align-items: stretch;">
+        <!-- Left Side: Preset Options, Slider & Quick Controls -->
+        <div style="display: flex; flex-direction: column; gap: var(--space-4); min-width: 0;">
+          <div>
+            <h3 style="font-size: 1.25rem; font-weight: 600; color: #f8fafc; margin-bottom: 4px;">
+              Font Size Preferences
+            </h3>
+            <p style="font-size: var(--font-size-xs); color: var(--color-text-secondary); margin: 0;">
+              Changes apply instantly across your Dashboard, Analytics, GPA Calculator, Semesters, Planner, To-Do List, and Sidebar.
+            </p>
+          </div>
+
+          <!-- 9 Named Presets + Custom Slider Mode -->
+          {% set preset_values = [80, 90, 100, 110, 125, 140, 155, 170, 185] %}
+          {% set presets = [
+            (80, 'Extra Small', 'Ultra compact'),
+            (90, 'Small', 'Compact view'),
+            (100, 'Default', 'Standard'),
+            (110, 'Medium', 'Balanced'),
+            (125, 'Large', 'Relaxed'),
+            (140, 'Extra Large', 'High clarity'),
+            (155, 'Extra Extra Large', 'Very large'),
+            (170, 'Huge', 'Bold scale'),
+            (185, 'Maximum', 'Max preset')
+          ] %}
+          <div class="font-preset-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--space-2);">
+            {% for pct, label, hint in presets %}
+              <button type="button"
+                      class="font-size-preset-btn {% if font_size_percent == pct %}is-active{% endif %}"
+                      data-font-preset="{{ pct }}"
+                      aria-pressed="{{ 'true' if font_size_percent == pct else 'false' }}">
+                <span class="preset-name">{{ label }}</span>
+                <span class="preset-pct">{{ pct }}%</span>
+                <span class="preset-hint">{{ hint }}</span>
+              </button>
+            {% endfor %}
+
+            <button type="button"
+                    id="fontSizeCustomBtn"
+                    class="font-size-preset-btn {% if font_size_percent not in preset_values %}is-active{% endif %}"
+                    aria-pressed="{{ 'true' if font_size_percent not in preset_values else 'false' }}">
+              <span class="preset-name">Custom</span>
+              <span class="preset-pct" id="fontSizeCustomPctLabel">
+                {{ font_size_percent ~ '%' if font_size_percent not in preset_values else '80% – 200%' }}
+              </span>
+              <span class="preset-hint">Use slider</span>
+            </button>
+          </div>
+
+          <!-- Smooth Slider (80% – 200%) + Decrease / Increase + Selected % Beside Slider -->
+          <div style="padding: var(--space-4); border-radius: var(--radius-lg); background: rgba(11, 12, 28, 0.65); border: 1px solid rgba(139, 92, 246, 0.22);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); flex-wrap: wrap;">
+              <label for="fontSizeSlider" style="font-size: var(--font-size-sm); font-weight: 600; color: #e2e8f0;">
+                Custom Font Size Slider (80% – 200%)
+              </label>
+              <span id="fontSizeDescriptor" style="font-size: var(--font-size-xs); color: #c4b5fd; font-weight: 600;">
+                {% if font_size_percent == 80 %}Extra Small{% elif font_size_percent == 90 %}Small{% elif font_size_percent == 100 %}Default{% elif font_size_percent == 110 %}Medium{% elif font_size_percent == 125 %}Large{% elif font_size_percent == 140 %}Extra Large{% elif font_size_percent == 155 %}Extra Extra Large{% elif font_size_percent == 170 %}Huge{% elif font_size_percent == 185 %}Maximum{% else %}Custom{% endif %} · {{ font_size_percent }}%
+              </span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+              <button type="button" id="fontSizeDecreaseBtn" class="btn btn-secondary btn-sm" title="Decrease font size by 5%" aria-label="Decrease font size" style="min-width: 44px;">
+                <span style="font-weight: 700;">A-</span>
+              </button>
+
+              <input type="range"
+                     id="fontSizeSlider"
+                     min="80"
+                     max="200"
+                     step="1"
+                     value="{{ font_size_percent }}"
+                     aria-label="Global Font Size Slider"
+                     style="flex: 1; accent-color: #a855f7; cursor: pointer; min-width: 140px;">
+
+              <button type="button" id="fontSizeIncreaseBtn" class="btn btn-secondary btn-sm" title="Increase font size by 5%" aria-label="Increase font size" style="min-width: 44px;">
+                <span style="font-weight: 700;">A+</span>
+              </button>
+
+              <span id="fontSizeSliderValue" class="badge" style="background: rgba(139, 92, 246, 0.24); color: #f8fafc; border: 1px solid rgba(168, 85, 247, 0.5); font-size: var(--font-size-sm); font-weight: 700; min-width: 62px; justify-content: center;">
+                {{ font_size_percent }}%
+              </span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: var(--space-2); padding: 0 50px 0 48px; flex-wrap: wrap; gap: 4px;">
+              <span>80%</span>
+              <span>110%</span>
+              <span>140%</span>
+              <span>170%</span>
+              <span>200%</span>
+            </div>
+          </div>
+
+          <!-- Actions: Reset to Default + Fallback Form Save -->
+          <form method="POST" id="fontSizeFallbackForm" style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="display">
+            <input type="hidden" name="font_size_percent" id="fontSizeHiddenInput" value="{{ font_size_percent }}">
+
+            <button type="button" id="fontSizeResetBtn" class="btn btn-outline btn-sm">
+              <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i>
+              <span>Reset to Default (100%)</span>
+            </button>
+
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i data-lucide="check" style="width: 14px; height: 14px;"></i>
+              <span>Save Preference</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Side: Real-Time Live Typography Preview -->
+        <div id="fontSizeLivePreview" style="display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.14), transparent 55%), linear-gradient(135deg, rgba(124, 58, 237, 0.16) 0%, rgba(13, 14, 34, 0.92) 75%); border: 1px solid rgba(168, 85, 247, 0.34); min-width: 0;">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); flex-wrap: wrap;">
+              <span class="badge" style="background: rgba(139, 92, 246, 0.22); color: #c4b5fd; border: 1px solid rgba(168, 85, 247, 0.38); text-transform: uppercase; letter-spacing: 0.06em;">
+                Live Preview
+              </span>
+              <span style="font-size: var(--font-size-xs); color: #94a3b8;" id="fontPreviewScaleNote">
+                Root text scale: <strong style="color: #f8fafc;">{{ font_size_percent }}%</strong>
+              </span>
+            </div>
+
+            <h4 style="font-size: var(--font-size-xl); font-weight: 700; color: #ffffff; margin: 0 0 var(--space-2) 0;">
+              Welcome to GradeMate!
+            </h4>
+            <p style="font-size: var(--font-size-base); color: #cbd5e1; margin: 0 0 var(--space-4) 0; line-height: 1.5;">
+              Your academic performance at a glance.
+            </p>
+          </div>
+
+          <div style="padding: var(--space-3); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(139, 92, 246, 0.18); display: flex; flex-direction: column; gap: var(--space-2);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+              <span style="font-size: var(--font-size-sm); font-weight: 600; color: #f8fafc;">Semester Cumulative Standing</span>
+              <span class="badge badge-success">8.45 / 10.0 CGPA</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; font-size: var(--font-size-xs); color: #94a3b8;">
+              <span>Data Structures · 92 / 100 Marks (92.0%)</span>
+              <span style="color: #38bdf8; font-weight: 600;">Readable at every scale</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style>
+    .font-size-preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      background: rgba(14, 15, 34, 0.72);
+      border: 1px solid rgba(139, 92, 246, 0.24);
+      color: #cbd5e1;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--transition-fast);
+    }
+    .font-size-preset-btn:hover {
+      border-color: rgba(168, 85, 247, 0.55);
+      background: rgba(139, 92, 246, 0.12);
+      transform: translateY(-1px);
+    }
+    .font-size-preset-btn.is-active {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.34) 0%, rgba(99, 102, 241, 0.24) 100%);
+      border-color: #a855f7;
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.32), 0 8px 20px rgba(124, 58, 237, 0.25);
+    }
+    .font-size-preset-btn .preset-name {
+      font-size: var(--font-size-sm);
+      font-weight: 700;
+      color: inherit;
+    }
+    .font-size-preset-btn .preset-pct {
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      color: #c4b5fd;
+    }
+    .font-size-preset-btn .preset-hint {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+    }
+    .font-size-preset-btn.is-active .preset-hint {
+      color: #e2e8f0;
+    }
+  </style>
+
+  <div class="grid grid-cols-2" style="gap: var(--space-6); align-items: start;">
+    <!-- Column 1: Academic Preferences & Security -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+      <!-- Profile Form -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Academic Preferences</h3>
+        </div>
+        <div class="card-body">
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="profile">
+
+            <div class="form-group">
+              <label for="full_name" class="form-label required">Student Full Name</label>
+              <input type="text" id="full_name" name="full_name" class="form-control" value="{{ user.full_name }}" required>
+              <span class="form-help">Displayed on your academic dashboard and exported transcripts</span>
+            </div>
+
+            <div class="form-group">
+              <label for="email" class="form-label">College Email</label>
+              <input type="email" id="email" class="form-control" value="{{ user.email }}" disabled style="opacity: 0.7;">
+              <span class="form-help">Unique student account identifier</span>
+            </div>
+
+            <div class="form-group">
+              <label for="grading_scale" class="form-label required">Default Grading Scheme</label>
+              <select id="grading_scale" name="grading_scale" class="form-select">
+                {% for key, sc in scales.items() %}
+                  <option value="{{ key }}" {% if key == user.grading_scale %}selected{% endif %}>
+                    {{ sc.name }} (Max {{ sc.max_points }} Points)
+                  </option>
+                {% endfor %}
+              </select>
+              <span class="form-help">Controls the scale used for SGPA & CGPA calculations</span>
+            </div>
+
+            <div class="form-group">
+              <label for="target_cgpa" class="form-label">Target CGPA Goal</label>
+              <input type="number" step="0.01" min="0" max="{{ '10.0' if user.grading_scale == 'ugc_10' else '4.0' }}" id="target_cgpa" name="target_cgpa" class="form-control" placeholder="e.g. 9.00 or 3.80" value="{{ user.target_cgpa if user.target_cgpa else '' }}">
+              <span class="form-help">Used to track milestone progress and in What-If planning</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: var(--space-2);">
+              <i data-lucide="save" style="width: 16px; height: 16px;"></i>
+              <span>Save Preferences</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Password Security Form -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Change Password</h3>
+        </div>
+        <div class="card-body">
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="password">
+
+            <div class="form-group">
+              <label for="current_password" class="form-label required">Current Password</label>
+              <input type="password" id="current_password" name="current_password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <div class="form-group">
+              <label for="new_password" class="form-label required">New Password</label>
+              <input type="password" id="new_password" name="new_password" class="form-control" minlength="8" placeholder="At least 8 characters" required>
+            </div>
+
+            <div class="form-group">
+              <label for="confirm_password" class="form-label required">Confirm New Password</label>
+              <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="8" placeholder="Repeat new password" required>
+            </div>
+
+            <button type="submit" class="btn btn-secondary">
+              <i data-lucide="key" style="width: 16px; height: 16px;"></i>
+              <span>Update Password</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Column 2: Grading Guide & Data Management -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+      <!-- Scale Guide -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Grading Scale Guide</h3>
+        </div>
+        <div class="card-body" style="font-size: var(--font-size-sm); line-height: 1.6;">
+          <div style="margin-bottom: var(--space-4); padding: 10px 14px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px;">
+            <strong style="color: #34d399; font-size: 0.8125rem; display: block; margin-bottom: 2px;">
+              <i data-lucide="check-circle-2" style="width: 14px; height: 14px; display: inline-block; vertical-align: -2px;"></i>
+              Gurugram University (Official CBCS / NEP)
+            </strong>
+            <p style="font-size: 0.6875rem; color: #cbd5e1; margin: 0;">
+              Verified from official Gurugram University Examination Ordinances (gurugramuniversity.ac.in). Passing threshold: 40% in theory/practical. Conversion: <code>Official % = CGPA × 10.0</code>.
+            </p>
+          </div>
+
+          <h4 style="font-size: var(--font-size-sm); font-weight: 700; margin-bottom: var(--space-2); color: var(--color-brand-primary);">
+            Gurugram University & UGC 10-Point Scale
+          </h4>
+          <p style="color: var(--color-text-secondary); margin-bottom: var(--space-4);">
+            Grades: <code>O (10.0, 90-100%)</code>, <code>A+ (9.0, 80-89%)</code>, <code>A (8.0, 70-79%)</code>, <code>B+ (7.0, 60-69%)</code>, <code>B (6.0, 50-59%)</code>, <code>C (5.0, 45-49%)</code>, <code>P (4.0, 40-44%)</code>, <code>F (0.0, &lt;40%)</code>.
+          </p>
+
+          <h4 style="font-size: var(--font-size-sm); font-weight: 700; margin-bottom: var(--space-2); color: var(--color-brand-primary);">
+            US Collegiate 4.0 Scale
+          </h4>
+          <p style="color: var(--color-text-secondary); margin-bottom: var(--space-4);">
+            Standard 4.0 collegiate scale: <code>A (4.0)</code>, <code>A- (3.7)</code>, <code>B+ (3.3)</code>, <code>B (3.0)</code>, <code>B- (2.7)</code>, <code>C+ (2.3)</code>, <code>C (2.0)</code>, <code>C- (1.7)</code>, <code>D+ (1.3)</code>, <code>D (1.0)</code>, <code>F (0.0)</code>.
+          </p>
+
+          <div style="padding: var(--space-3); background: var(--color-bg-subtle); border-radius: var(--radius-md); border-left: 3px solid var(--color-brand-primary);">
+            <strong>Zero Floating-Point Error:</strong> GradeMate calculates marks-based SGPA and CGPA using Decimal arithmetic with half-up rounding.
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Management / Danger Zone -->
+      <div class="card" style="border-color: var(--color-danger-border);">
+        <div class="card-header" style="background-color: var(--color-danger-subtle);">
+          <h3 class="card-title" style="color: var(--color-danger-text);">Academic Data Management</h3>
+        </div>
+        <div class="card-body">
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--space-4);">
+            Currently storing <strong>{{ semesters_count }}</strong> semester records. You can reset your records or populate demo records for demonstration.
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+            <form method="POST" action="{{ url_for('semesters.load_sample_data') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%; justify-content: flex-start;">
+                <i data-lucide="zap" style="width: 16px; height: 16px; color: var(--color-brand-primary);"></i>
+                <span>Load Sample 3 Semesters</span>
+              </button>
+            </form>
+
+            <form method="POST" action="{{ url_for('semesters.clear_all_semesters') }}" onsubmit="return confirm('WARNING: Are you sure you want to permanently clear all your semester records? This action cannot be reversed.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; justify-content: flex-start; color: var(--color-danger); border-color: var(--color-danger);">
+                <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                <span>Clear All Semester Data</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const slider = document.getElementById("fontSizeSlider");
+  const decreaseBtn = document.getElementById("fontSizeDecreaseBtn");
+  const increaseBtn = document.getElementById("fontSizeIncreaseBtn");
+  const resetBtn = document.getElementById("fontSizeResetBtn");
+  const presetBtns = document.querySelectorAll(".font-size-preset-btn[data-font-preset]");
+  const customBtn = document.getElementById("fontSizeCustomBtn");
+  const customPctLabel = document.getElementById("fontSizeCustomPctLabel");
+  const badgeOut = document.getElementById("fontSizeCurrentBadge");
+  const sliderValueOut = document.getElementById("fontSizeSliderValue");
+  const descriptorOut = document.getElementById("fontSizeDescriptor");
+  const previewScaleNote = document.getElementById("fontPreviewScaleNote");
+  const saveStatus = document.getElementById("fontSizeSaveStatus");
+  const hiddenInput = document.getElementById("fontSizeHiddenInput");
+
+  if (!slider) return;
+
+  const PRESET_LABELS = {
+    80: "Extra Small",
+    90: "Small",
+    100: "Default",
+    110: "Medium",
+    125: "Large",
+    140: "Extra Large",
+    155: "Extra Extra Large",
+    170: "Huge",
+    185: "Maximum",
+  };
+
+  function getDescriptor(pct) {
+    return PRESET_LABELS[pct] || "Custom";
+  }
+
+  function setStatus(state, text) {
+    if (!saveStatus) return;
+    if (state === "saving") {
+      saveStatus.style.background = "rgba(139, 92, 246, 0.16)";
+      saveStatus.style.color = "#c4b5fd";
+      saveStatus.style.borderColor = "rgba(168, 85, 247, 0.35)";
+      saveStatus.innerHTML = '<span>Saving...</span>';
+    } else if (state === "error") {
+      saveStatus.style.background = "rgba(239, 68, 68, 0.15)";
+      saveStatus.style.color = "#f87171";
+      saveStatus.style.borderColor = "rgba(239, 68, 68, 0.35)";
+      saveStatus.innerHTML = `<span>${text || "Save failed"}</span>`;
+    } else {
+      saveStatus.style.background = "rgba(16, 185, 129, 0.14)";
+      saveStatus.style.color = "#34d399";
+      saveStatus.style.borderColor = "rgba(16, 185, 129, 0.32)";
+      saveStatus.innerHTML = `<i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i><span>${text || "Synced to Account"}</span>`;
+      if (window.lucide) window.lucide.createIcons();
+    }
+  }
+
+  function syncControlsUI(pct) {
+    slider.value = String(pct);
+    if (hiddenInput) hiddenInput.value = String(pct);
+    if (badgeOut) badgeOut.textContent = `${pct}%`;
+    if (sliderValueOut) sliderValueOut.textContent = `${pct}%`;
+    if (descriptorOut) descriptorOut.textContent = `${getDescriptor(pct)} · ${pct}%`;
+    if (previewScaleNote) previewScaleNote.innerHTML = `Root text scale: <strong style="color: #f8fafc;">${pct}%</strong>`;
+
+    let matchedPreset = false;
+    presetBtns.forEach((btn) => {
+      const target = parseInt(btn.getAttribute("data-font-preset"), 10);
+      const isActive = target === pct;
+      if (isActive) matchedPreset = true;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+
+    if (customBtn) {
+      const isCustom = !matchedPreset;
+      customBtn.classList.toggle("is-active", isCustom);
+      customBtn.setAttribute("aria-pressed", isCustom ? "true" : "false");
+      if (customPctLabel) {
+        customPctLabel.textContent = isCustom ? `${pct}%` : "80% – 200%";
+      }
+    }
+  }
+
+  function updateGlobalFont(pct, immediate = false) {
+    const clamped = Math.min(200, Math.max(80, Math.round(Number(pct) || 100)));
+    syncControlsUI(clamped);
+    setStatus("saving");
+    if (typeof window.applyGrademateFontScale === "function") {
+      window.applyGrademateFontScale(clamped, {
+        persistLocal: true,
+        persistServer: true,
+        immediate,
+        onSaved: (ok) => {
+          if (ok) {
+            setStatus("saved", `Saved (${clamped}%)`);
+          } else {
+            setStatus("error", "Click Save Preference");
+          }
+        },
+      });
+    } else {
+      document.documentElement.style.setProperty("--font-scale", (clamped / 100).toFixed(4));
+    }
+  }
+
+  slider.addEventListener("input", (e) => {
+    updateGlobalFont(e.target.value, false);
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = parseInt(btn.getAttribute("data-font-preset"), 10);
+      updateGlobalFont(target, true);
+    });
+  });
+
+  if (customBtn) {
+    customBtn.addEventListener("click", () => {
+      slider.focus();
+    });
+  }
+
+  if (decreaseBtn) {
+    decreaseBtn.addEventListener("click", () => {
+      const curr = parseInt(slider.value, 10) || 100;
+      updateGlobalFont(Math.max(80, curr - 5), true);
+    });
+  }
+
+  if (increaseBtn) {
+    increaseBtn.addEventListener("click", () => {
+      const curr = parseInt(slider.value, 10) || 100;
+      updateGlobalFont(Math.min(200, curr + 5), true);
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      updateGlobalFont(100, true);
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,888 @@
+<!-- =========================================================================
+     SHARED COMPONENT: INTERACTIVE YEAR-WISE CGPA CALCULATOR & COMPARISON
+     Accessible from both GPA Calculator (/calculator/) and Semester Management (/semesters/)
+     ========================================================================= -->
+<style>
+.yw-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+@media (max-width: 1024px) {
+  .yw-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .yw-preset-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.yw-preset-card {
+  text-align: left;
+  background: rgba(20, 18, 44, 0.72);
+  border: 1px solid rgba(139, 92, 246, 0.24);
+  border-radius: 16px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yw-preset-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 16px rgba(139, 92, 246, 0.22);
+}
+
+.yw-preset-card.is-selected {
+  background: linear-gradient(145deg, rgba(124, 58, 237, 0.28) 0%, rgba(30, 27, 75, 0.90) 100%);
+  border-color: #a855f7;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.35), 0 12px 28px rgba(124, 58, 237, 0.28);
+}
+
+.yw-sem-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.yw-sem-check-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(14, 15, 34, 0.72);
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.yw-sem-check-pill:hover {
+  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.yw-sem-check-pill.is-checked {
+  background: rgba(124, 58, 237, 0.22);
+  border-color: #a855f7;
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.25);
+}
+
+.yw-sem-check-pill input[type="checkbox"] {
+  accent-color: #a855f7;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.yw-hero-gauge-card {
+  background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.18), transparent 55%),
+              linear-gradient(135deg, rgba(124, 58, 237, 0.22) 0%, rgba(16, 17, 42, 0.64) 68%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(168, 85, 247, 0.36);
+  border-radius: 20px;
+  padding: 1.75rem;
+  box-shadow: 0 18px 40px -10px rgba(4, 5, 16, 0.75), 0 0 32px rgba(139, 92, 246, 0.18);
+}
+
+.yw-results-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 1.1fr) 2fr;
+  gap: 1.75rem;
+  align-items: stretch;
+}
+
+@media (max-width: 980px) {
+  .yw-results-layout {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<div id="yearwiseCalculatorRoot">
+  <!-- Main Control Card: Academic Year Presets + Manual Semester Selection -->
+  <div class="futuristic-card" style="margin-bottom: var(--space-6); padding: var(--space-6);">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-5); border-bottom: 1px solid rgba(139, 92, 246, 0.16); padding-bottom: var(--space-4);">
+      <div>
+        <h2 style="font-size: 1.3rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <i data-lucide="calendar-range" style="width: 22px; height: 22px; color: #a855f7;"></i>
+          <span>Year-Wise CGPA Calculator</span>
+        </h2>
+        <p style="font-size: 0.78125rem; color: #94a3b8; margin: 0;">
+          Choose an academic year preset or manually select any semesters to calculate your percentage-based Year-Wise Estimated CGPA from saved records.
+        </p>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span class="badge" style="background: rgba(139, 92, 246, 0.16); color: #c4b5fd; border: 1px solid rgba(168, 85, 247, 0.35); font-size: 0.71875rem; padding: 5px 12px;">
+          Formula: (Total Marks / Max Marks) &times; 10
+        </span>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('semesters.new_semester') }}" class="btn btn-secondary btn-sm" style="border-color: rgba(6, 182, 212, 0.4); color: #38bdf8;">
+            <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+            <span>Add Missing Semester</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Step 1: 4 Academic Year Quick Presets -->
+    <div style="font-size: 0.71875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; margin-bottom: 10px;">
+      1. Quick Academic Year Selection
+    </div>
+    <div class="yw-preset-grid" id="ywPresetCards">
+      {% for yr in yearwise_summary.years %}
+        <button type="button"
+                class="yw-preset-card {{ 'is-selected' if yr.year_number == yearwise_summary.default_selected_year else '' }}"
+                data-year-preset="{{ yr.year_number }}"
+                data-sems="{{ (2 * yr.year_number - 1) ~ ',' ~ (2 * yr.year_number) }}">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+            <span style="font-size: 0.875rem; font-weight: 800; color: #ffffff;">{{ yr.year_name }}</span>
+            <span class="badge yw-preset-badge" style="font-size: 0.625rem; font-weight: 700; {{ 'background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);' if yr.is_complete else 'background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);' }}">
+              {{ 'Ready' if yr.is_complete else 'Incomplete' }}
+            </span>
+          </div>
+          <div style="font-size: 0.71875rem; color: #94a3b8;">{{ yr.semester_pair_label }}</div>
+          <div class="yw-preset-cgpa" style="font-size: 1.25rem; font-weight: 800; color: {{ '#38bdf8' if yr.year_cgpa is not none else '#64748b' }};">
+            {% if yr.year_cgpa is not none %}
+              {{ "%.2f"|format(yr.year_cgpa) }} <span style="font-size: 0.6875rem; color: #94a3b8;">/ {{ "%.0f"|format(yr.scale_max) }}</span>
+            {% else %}
+              Pending
+            {% endif %}
+          </div>
+        </button>
+      {% endfor %}
+    </div>
+
+    <!-- Step 2: Selectable Semester Dropdowns & Custom Multi-Semester Checkboxes -->
+    <div style="background: rgba(12, 13, 28, 0.65); border: 1px solid rgba(139, 92, 246, 0.22); border-radius: 16px; padding: 18px 20px; margin-bottom: var(--space-5);">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd;">
+            2. Select Semesters to Combine (Standard Pair or Custom Selection)
+          </div>
+          <div style="font-size: 0.71875rem; color: #94a3b8; margin-top: 2px;">
+            Choose any two semesters from the dropdowns or check multiple semesters below to compute your combined CGPA.
+          </div>
+        </div>
+        <div id="ywSelectionModeBadge" class="badge" style="background: rgba(6, 182, 212, 0.16); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.35); font-size: 0.6875rem;">
+          {{ initial_custom_yearwise.academic_year }}
+        </div>
+      </div>
+
+      <!-- Paired Selectable Semester Dropdowns -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
+        <div>
+          <label for="ywFirstSemSelect" style="display: block; font-size: 0.71875rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">First Semester Selection:</label>
+          <select id="ywFirstSemSelect" class="form-select" style="width: 100%; padding: 8px 12px; font-size: 0.8125rem; background: #161834; border-color: rgba(168, 85, 247, 0.4); color: #ffffff; border-radius: 10px; font-weight: 600;">
+            {% for slot in yearwise_summary.semester_slots %}
+              <option value="{{ slot.semester_number }}" {% if initial_custom_yearwise.selected_semesters|length >= 1 and slot.semester_number == initial_custom_yearwise.selected_semesters[0] %}selected{% endif %}>
+                Semester {{ slot.semester_number }} {% if slot.is_recorded %}{% if slot.max_marks and slot.max_marks > 0 %}({{ "%.2f"|format(slot.sgpa or 0) }} Est. SGPA • {{ "%.0f"|format(slot.marks_obtained or 0) }}/{{ "%.0f"|format(slot.max_marks) }} Marks){% else %}({{ "%.2f"|format(slot.sgpa or 0) }} Est. SGPA){% endif %}{% else %}(Semester Data Missing){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="ywSecondSemSelect" style="display: block; font-size: 0.71875rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">Second Semester Selection:</label>
+          <select id="ywSecondSemSelect" class="form-select" style="width: 100%; padding: 8px 12px; font-size: 0.8125rem; background: #161834; border-color: rgba(6, 182, 212, 0.4); color: #ffffff; border-radius: 10px; font-weight: 600;">
+            {% for slot in yearwise_summary.semester_slots %}
+              <option value="{{ slot.semester_number }}" {% if initial_custom_yearwise.selected_semesters|length >= 2 and slot.semester_number == initial_custom_yearwise.selected_semesters[1] %}selected{% endif %}>
+                Semester {{ slot.semester_number }} {% if slot.is_recorded %}{% if slot.max_marks and slot.max_marks > 0 %}({{ "%.2f"|format(slot.sgpa or 0) }} Est. SGPA • {{ "%.0f"|format(slot.marks_obtained or 0) }}/{{ "%.0f"|format(slot.max_marks) }} Marks){% else %}({{ "%.2f"|format(slot.sgpa or 0) }} Est. SGPA){% endif %}{% else %}(Semester Data Missing){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Custom Multi-Semester Checkboxes -->
+      <div style="font-size: 0.6875rem; font-weight: 600; color: #94a3b8; margin-bottom: 8px;">
+        Or toggle individual semesters for custom combinations:
+      </div>
+      <div class="yw-sem-checkbox-grid" id="ywSemCheckboxes">
+        {% for slot in yearwise_summary.semester_slots %}
+          {% set is_checked = slot.semester_number in initial_custom_yearwise.selected_semesters %}
+          <label class="yw-sem-check-pill {{ 'is-checked' if is_checked else '' }}" data-sem-num="{{ slot.semester_number }}">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" class="yw-sem-checkbox" value="{{ slot.semester_number }}" {% if is_checked %}checked{% endif %}>
+              <div>
+                <div style="font-size: 0.78125rem; font-weight: 700; color: #ffffff;">Semester {{ slot.semester_number }}</div>
+                <div style="font-size: 0.65625rem; color: {{ '#34d399' if slot.is_recorded else '#fbbf24' }};">
+                  {% if slot.is_recorded %}
+                    {{ "%.2f"|format(slot.sgpa or 0) }} Est. SGPA{% if slot.max_marks and slot.max_marks > 0 %} • {{ "%.1f"|format(slot.marks_percentage or 0) }}%{% endif %}
+                  {% else %}
+                    Data Missing
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </label>
+        {% endfor %}
+      </div>
+
+      <!-- Explicit Calculate Action Button -->
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(139, 92, 246, 0.14);">
+        <div style="font-size: 0.75rem; color: #94a3b8;">
+          Selected Semesters: <strong id="ywSelectedListPreview" style="color: #ffffff;">
+            {% for s in initial_custom_yearwise.selected_semesters %}Semester {{ s }}{% if not loop.last %} + {% endif %}{% endfor %}
+          </strong>
+        </div>
+        <button type="button" id="ywCalculateBtn" class="btn btn-primary btn-lg" style="box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45); font-weight: 700;">
+          <i data-lucide="calculator" style="width: 18px; height: 18px;"></i>
+          <span>Calculate Year-Wise CGPA</span>
+        </button>
+      </div>
+    </div>
+
+    {% if not current_user.is_authenticated %}
+      <div style="background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 14px; padding: 14px 18px; margin-bottom: var(--space-5); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+        <div style="font-size: 0.8125rem; color: #e2e8f0;">
+          <strong style="color: #ffffff;">Sign in to calculate from your saved records:</strong>
+          Year-Wise CGPA uses your real saved Semester Management records.
+        </div>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm">Sign In</a>
+      </div>
+    {% endif %}
+
+    <!-- Missing Semester Data Alert -->
+    <div id="ywIncompleteAlert" style="display: {{ 'flex' if not initial_custom_yearwise.is_complete else 'none' }}; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.42); border-radius: 14px; padding: 14px 18px; margin-bottom: var(--space-5); align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i data-lucide="alert-triangle" style="width: 20px; height: 20px; color: #fbbf24; flex-shrink: 0;"></i>
+        <span id="ywIncompleteMessage" style="font-size: 0.84375rem; font-weight: 600; color: #fde68a;">
+          {{ initial_custom_yearwise.message or 'Semester Data Missing. Please add all selected semesters to calculate Year-Wise CGPA.' }}
+        </span>
+      </div>
+      <div id="ywMissingActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        {% for m_num in initial_custom_yearwise.missing_semesters %}
+          <a href="{{ url_for('semesters.new_semester') }}" class="btn btn-primary btn-sm">
+            <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+            <span>Add Semester {{ m_num }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Step 3: Results Card with Circular Progress Gauge + Semester Breakdown -->
+    <div id="ywResultSection" class="yw-results-layout">
+      <!-- Left: Prominent Purple Gradient Card with Circular Progress Gauge -->
+      <div class="yw-hero-gauge-card" style="display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;">
+        <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span id="ywResYearTitle" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #c4b5fd;">
+            {{ initial_custom_yearwise.academic_year }}
+          </span>
+          <span id="ywResStatusBadge" class="badge" style="font-size: 0.6875rem; font-weight: 700; {{ 'background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);' if initial_custom_yearwise.is_complete else 'background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);' }}">
+            {{ initial_custom_yearwise.status }}
+          </span>
+        </div>
+
+        <!-- Circular Progress Gauge -->
+        <div style="position: relative; width: 170px; height: 170px; margin: 8px auto; display: flex; align-items: center; justify-content: center;">
+          <canvas id="ywCircularGauge" width="170" height="170"></canvas>
+          <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;">
+            <span id="ywResFinalCgpa" style="font-size: 2.3rem; font-weight: 800; color: #ffffff; line-height: 1;">
+              {% if initial_custom_yearwise.year_cgpa is not none %}
+                {{ "%.2f"|format(initial_custom_yearwise.year_cgpa) }}
+              {% else %}
+                —
+              {% endif %}
+            </span>
+            <span id="ywResScaleLabel" style="font-size: 0.6875rem; font-weight: 700; color: #c4b5fd; margin-top: 3px;">
+              / {{ "%.0f"|format(initial_custom_yearwise.scale_max) }} CGPA
+            </span>
+          </div>
+        </div>
+
+        <!-- University Equivalent & Standing -->
+        <div style="width: 100%; margin-top: 8px;">
+          <div id="ywResEquivalent" style="font-size: 0.8125rem; font-weight: 700; color: #34d399; margin-bottom: 4px;">
+            {% if initial_custom_yearwise.is_complete %}
+              {{ initial_custom_yearwise.grade_equivalent }}
+              {% if initial_custom_yearwise.year_percentage is not none and (initial_custom_yearwise.total_max_marks|default(0)) > 0 %}
+                • {{ "%.2f"|format(initial_custom_yearwise.year_percentage) }}%
+              {% endif %}
+            {% else %}
+              Semester Data Missing
+            {% endif %}
+          </div>
+          <div id="ywResFormulaBreakdown" style="font-size: 0.6875rem; font-family: var(--font-family-mono); color: #cbd5e1; background: rgba(10, 11, 24, 0.55); border: 1px solid rgba(168, 85, 247, 0.25); padding: 8px 10px; border-radius: 10px; margin-top: 8px; word-break: break-word;">
+            {{ initial_custom_yearwise.formula_breakdown }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Breakdown Cards (Selected Semesters + Total Marks + Marks Percentage) -->
+      <div style="display: flex; flex-direction: column; gap: var(--space-4);">
+        <!-- Totals Strip -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4);">
+          <div class="futuristic-card" style="padding: 16px 18px; border-top: 3px solid #38bdf8;">
+            <span class="stat-label">Selected Semesters</span>
+            <div id="ywResSemListText" style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-top: 4px;">
+              {% for s in initial_custom_yearwise.selected_semesters %}Sem {{ s }}{% if not loop.last %} + {% endif %}{% endfor %}
+            </div>
+            <div style="font-size: 0.6875rem; color: #94a3b8; margin-top: 4px;">Percentage-based marks aggregation</div>
+          </div>
+
+          <div class="futuristic-card" style="padding: 16px 18px; border-top: 3px solid #10b981;">
+            <span class="stat-label">Total Marks Obtained</span>
+            <div style="display: flex; align-items: baseline; gap: 6px; margin-top: 4px;">
+              <span id="ywResTotalCredits" style="font-size: 1.55rem; font-weight: 800; color: #ffffff;">
+                {{ "%.0f"|format(initial_custom_yearwise.total_marks_obtained|default(0)) }} / {{ "%.0f"|format(initial_custom_yearwise.total_max_marks|default(0)) }}
+              </span>
+            </div>
+            <div style="font-size: 0.6875rem; color: #94a3b8; margin-top: 4px;">Across selected semesters</div>
+          </div>
+
+          <div class="futuristic-card" style="padding: 16px 18px; border-top: 3px solid #f59e0b;">
+            <span class="stat-label">Actual Marks Percentage</span>
+            <div style="display: flex; align-items: baseline; gap: 6px; margin-top: 4px;">
+              <span id="ywResTotalQp" style="font-size: 1.75rem; font-weight: 800; color: #fbbf24;">
+                {% if initial_custom_yearwise.year_percentage is not none %}{{ "%.2f"|format(initial_custom_yearwise.year_percentage) }}%{% else %}&mdash;{% endif %}
+              </span>
+            </div>
+            <div style="font-size: 0.6875rem; color: #94a3b8; margin-top: 4px;">(Obtained / Maximum) &times; 100</div>
+          </div>
+        </div>
+
+        <!-- Individual Selected Semester Cards -->
+        <div id="ywSemBreakdownGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4);">
+          {% for det in initial_custom_yearwise.semester_details %}
+            <div class="futuristic-card" style="padding: 16px 18px; border-left: 3px solid {{ '#10b981' if det.is_recorded else '#f59e0b' }};">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <strong style="font-size: 0.875rem; color: #ffffff;">Semester {{ det.semester_number }}</strong>
+                <span class="badge" style="font-size: 0.65625rem; {{ 'background: rgba(16, 185, 129, 0.15); color: #34d399;' if det.is_recorded else 'background: rgba(245, 158, 11, 0.15); color: #fbbf24;' }}">
+                  {{ det.status }}
+                </span>
+              </div>
+              {% if det.is_recorded %}
+                <div style="font-size: 1.75rem; font-weight: 800; color: #38bdf8; line-height: 1.1;">
+                  {{ "%.2f"|format(det.sgpa or 0) }} <span style="font-size: 0.6875rem; color: #94a3b8; font-weight: 600;">Est. SGPA</span>
+                </div>
+                <div style="font-size: 0.71875rem; color: #cbd5e1; margin-top: 6px;">
+                  {% if det.max_marks and det.max_marks > 0 %}
+                    {{ "%.0f"|format(det.marks_obtained or 0) }}/{{ "%.0f"|format(det.max_marks) }} Marks &bull; {{ "%.2f"|format(det.marks_percentage or 0) }}%
+                  {% else %}
+                    Marks not recorded
+                  {% endif %}
+                </div>
+              {% else %}
+                <div style="font-size: 1.1rem; font-weight: 700; color: #fbbf24; margin: 8px 0 4px 0;">
+                  Semester Data Missing
+                </div>
+                <a href="{{ url_for('semesters.new_semester') }}" style="font-size: 0.71875rem; color: #a78bfa; text-decoration: none;">
+                  + Add Semester {{ det.semester_number }} Records &rarr;
+                </a>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 4: Four-Year Academic Performance Comparison & Interactive Chart -->
+  <div class="futuristic-card" style="padding: var(--space-6); margin-bottom: var(--space-8);">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-5);">
+      <div>
+        <h3 style="font-size: 1.2rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px; margin: 0 0 4px 0;">
+          <i data-lucide="bar-chart-3" style="width: 20px; height: 20px; color: #06b6d4;"></i>
+          <span>Year-Wise Performance Comparison (Year 1 – Year 4)</span>
+        </h3>
+        <p style="font-size: 0.75rem; color: #94a3b8; margin: 0;">
+          Compare First Year, Second Year, Third Year, and Fourth Year CGPA progression. Incomplete or missing years remain clearly marked.
+        </p>
+      </div>
+      <span id="ywCompCompletedBadge" class="badge" style="background: rgba(139, 92, 246, 0.16); color: #c4b5fd; border: 1px solid rgba(168, 85, 247, 0.35); font-size: 0.75rem; padding: 5px 12px;">
+        {{ yearwise_summary.completed_count }} of 4 Years Completed
+      </span>
+    </div>
+
+    <div class="yw-preset-grid" id="ywComparisonCardsGrid" style="margin-bottom: var(--space-6);">
+      {% for yr in yearwise_summary.years %}
+        <div style="background: rgba(14, 13, 30, 0.68); border: 1px solid {{ 'rgba(16, 185, 129, 0.38)' if yr.is_complete else 'rgba(148, 163, 184, 0.22)' }}; border-radius: 14px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-size: 0.75rem; font-weight: 700; color: #c4b5fd; text-transform: uppercase;">{{ yr.year_name }}</span>
+            <span class="badge" style="font-size: 0.625rem; {{ 'background: rgba(16, 185, 129, 0.15); color: #34d399;' if yr.is_complete else 'background: rgba(245, 158, 11, 0.15); color: #fbbf24;' }}">
+              {{ 'Completed' if yr.is_complete else 'Incomplete' }}
+            </span>
+          </div>
+          <div style="font-size: 0.6875rem; color: #94a3b8; margin-bottom: 8px;">{{ yr.semester_pair_label }}</div>
+          <div style="font-size: 1.55rem; font-weight: 800; color: {{ '#34d399' if yr.year_cgpa is not none else '#94a3b8' }};">
+            {% if yr.year_cgpa is not none %}
+              {{ "%.2f"|format(yr.year_cgpa) }} / {{ "%.0f"|format(yr.scale_max) }}
+            {% else %}
+              Pending
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Comparison Bar Chart -->
+    <div style="background: rgba(10, 11, 24, 0.6); border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 16px; padding: 18px;">
+      <div style="position: relative; height: 245px; width: 100%;">
+        <canvas id="yearwiseCalcChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Embedded Initial Payloads -->
+<script id="ywSummaryJsonPayload" type="application/json">
+  {{ yearwise_summary|tojson|safe }}
+</script>
+<script id="ywCustomResultJsonPayload" type="application/json">
+  {{ initial_custom_yearwise|tojson|safe }}
+</script>
+
+<script>
+(function () {
+  function initYearwiseCalculatorComponent() {
+    const root = document.getElementById("yearwiseCalculatorRoot");
+    if (!root) return;
+
+    const presetContainer = document.getElementById("ywPresetCards");
+    const firstSemSelect = document.getElementById("ywFirstSemSelect");
+    const secondSemSelect = document.getElementById("ywSecondSemSelect");
+    const checkboxesWrap = document.getElementById("ywSemCheckboxes");
+    const calcBtn = document.getElementById("ywCalculateBtn");
+    const selectedListPreview = document.getElementById("ywSelectedListPreview");
+    const selectionModeBadge = document.getElementById("ywSelectionModeBadge");
+    const scaleSelectEl = document.getElementById("calcScaleSelect");
+
+    let ywSummary = null;
+    let customResult = null;
+    try {
+      ywSummary = JSON.parse(document.getElementById("ywSummaryJsonPayload").textContent);
+      customResult = JSON.parse(document.getElementById("ywCustomResultJsonPayload").textContent);
+    } catch (e) {
+      console.error("Failed to parse yearwise JSON payloads", e);
+    }
+
+    let ywChartInstance = null;
+
+    function getSelectedSemesters() {
+      if (!checkboxesWrap) return [1, 2];
+      const checked = Array.from(checkboxesWrap.querySelectorAll(".yw-sem-checkbox:checked"))
+        .map(cb => parseInt(cb.value))
+        .filter(n => !isNaN(n))
+        .sort((a, b) => a - b);
+      return checked;
+    }
+
+    function syncCheckboxesFromList(semsList) {
+      if (!checkboxesWrap) return;
+      checkboxesWrap.querySelectorAll(".yw-sem-check-pill").forEach(pill => {
+        const num = parseInt(pill.getAttribute("data-sem-num"));
+        const cb = pill.querySelector(".yw-sem-checkbox");
+        const isIn = semsList.includes(num);
+        if (cb) cb.checked = isIn;
+        pill.classList.toggle("is-checked", isIn);
+      });
+    }
+
+    function syncPresetHighlights(semsList) {
+      const sortedKey = [...semsList].sort((a, b) => a - b).join(",");
+      const labelMap = {
+        "1,2": "First Year",
+        "3,4": "Second Year",
+        "5,6": "Third Year",
+        "7,8": "Fourth Year",
+      };
+      if (selectionModeBadge) {
+        selectionModeBadge.textContent = labelMap[sortedKey] || (semsList.length ? "Custom Selection" : "Select Semesters");
+      }
+      if (selectedListPreview) {
+        selectedListPreview.textContent = semsList.length
+          ? semsList.map(n => `Semester ${n}`).join(" + ")
+          : "None selected";
+      }
+      if (presetContainer) {
+        presetContainer.querySelectorAll(".yw-preset-card").forEach(btn => {
+          btn.classList.toggle("is-selected", btn.getAttribute("data-sems") === sortedKey);
+        });
+      }
+    }
+
+    function drawCircularGauge(value, maxVal, isComplete) {
+      const canvas = document.getElementById("ywCircularGauge");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = 68;
+
+      // Track ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.stroke();
+
+      if (isComplete && value !== null && value > 0) {
+        const pct = Math.min(1.0, Math.max(0.0, value / (maxVal || 10.0)));
+        const startAngle = -Math.PI / 2;
+        const endAngle = startAngle + pct * Math.PI * 2;
+
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#a855f7");
+        grad.addColorStop(0.5, "#06b6d4");
+        grad.addColorStop(1, "#10b981");
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.lineWidth = 12;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = grad;
+        ctx.stroke();
+      }
+    }
+
+    function renderComparisonChart() {
+      const canvas = document.getElementById("yearwiseCalcChart");
+      if (!canvas || !ywSummary || !ywSummary.chart || typeof Chart === "undefined") return;
+
+      const cData = ywSummary.chart;
+      const scaleMax = parseFloat(cData.scale_max || ywSummary.scale_max || 10.0);
+
+      const barColors = (cData.values || []).map(v =>
+        v !== null ? "rgba(168, 85, 247, 0.85)" : "rgba(148, 163, 184, 0.14)"
+      );
+      const barBorders = (cData.values || []).map(v =>
+        v !== null ? "#c084fc" : "rgba(148, 163, 184, 0.3)"
+      );
+
+      if (ywChartInstance) {
+        ywChartInstance.destroy();
+      }
+
+      ywChartInstance = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: cData.labels,
+          datasets: [{
+            label: "Year-Wise CGPA",
+            data: cData.values,
+            backgroundColor: barColors,
+            borderColor: barBorders,
+            borderWidth: 2,
+            borderRadius: 10,
+            barPercentage: 0.48,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 500, easing: "easeOutQuart" },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "rgba(16, 14, 36, 0.95)",
+              titleColor: "#ffffff",
+              bodyColor: "#cbd5e1",
+              borderColor: "rgba(168, 85, 247, 0.45)",
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                label: function (context) {
+                  const idx = context.dataIndex;
+                  const val = context.raw;
+                  if (val === null || val === undefined) {
+                    return " Status: Incomplete / Pending";
+                  }
+                  const pct = cData.percentages && cData.percentages[idx] !== null && cData.percentages[idx] !== undefined
+                    ? `${Number(cData.percentages[idx]).toFixed(2)}%`
+                    : "N/A";
+                  return ` Year-Wise Est. CGPA: ${Number(val).toFixed(2)} / ${scaleMax.toFixed(0)} (${pct})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#e2e8f0", font: { size: window.gmScaledFont ? window.gmScaledFont(12) : 12, weight: "700" } },
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              min: 0,
+              max: scaleMax,
+              ticks: {
+                stepSize: scaleMax >= 10 ? 2 : 1,
+                color: "#c4b5fd",
+                font: { size: window.gmScaledFont ? window.gmScaledFont(11) : 11 },
+                callback: v => `${v}.0`
+              },
+              title: { display: true, text: `CGPA (${scaleMax.toFixed(0)}-Point Scale)`, color: "#c4b5fd", font: { size: window.gmScaledFont ? window.gmScaledFont(11) : 11, weight: "600" } },
+              grid: { color: "rgba(255, 255, 255, 0.06)" }
+            }
+          }
+        }
+      });
+    }
+
+    function renderResultsUI() {
+      if (!customResult) return;
+      const res = customResult;
+
+      // Incomplete banner
+      const alertBox = document.getElementById("ywIncompleteAlert");
+      const alertMsg = document.getElementById("ywIncompleteMessage");
+      const missingWrap = document.getElementById("ywMissingActions");
+      if (alertBox && alertMsg && missingWrap) {
+        if (!res.is_complete) {
+          alertBox.style.display = "flex";
+          alertMsg.textContent = res.message || "Semester Data Missing. Please add all selected semesters to calculate Year-Wise CGPA.";
+          missingWrap.innerHTML = (res.missing_semesters || []).map(m =>
+            `<a href="/semesters/new" class="btn btn-primary btn-sm"><i data-lucide="plus" style="width:14px;height:14px;"></i> <span>Add Semester ${m}</span></a>`
+          ).join("");
+        } else {
+          alertBox.style.display = "none";
+        }
+      }
+
+      // Hero Card & Circular Progress Gauge
+      const yearTitle = document.getElementById("ywResYearTitle");
+      const statusBadge = document.getElementById("ywResStatusBadge");
+      const finalCgpa = document.getElementById("ywResFinalCgpa");
+      const scaleLabel = document.getElementById("ywResScaleLabel");
+      const eqEl = document.getElementById("ywResEquivalent");
+      const formulaEl = document.getElementById("ywResFormulaBreakdown");
+
+      if (yearTitle) yearTitle.textContent = res.academic_year;
+      if (statusBadge) {
+        statusBadge.textContent = res.status;
+        if (res.is_complete) {
+          statusBadge.style.background = "rgba(16, 185, 129, 0.2)";
+          statusBadge.style.color = "#34d399";
+          statusBadge.style.borderColor = "rgba(16, 185, 129, 0.4)";
+        } else {
+          statusBadge.style.background = "rgba(245, 158, 11, 0.2)";
+          statusBadge.style.color = "#fbbf24";
+          statusBadge.style.borderColor = "rgba(245, 158, 11, 0.4)";
+        }
+      }
+
+      if (finalCgpa) {
+        finalCgpa.textContent = res.is_complete && res.year_cgpa !== null ? res.year_cgpa.toFixed(2) : "—";
+        finalCgpa.style.color = res.is_complete ? "#ffffff" : "#94a3b8";
+      }
+      if (scaleLabel) {
+        scaleLabel.textContent = `/ ${(res.scale_max || 10).toFixed(0)} CGPA`;
+      }
+      if (eqEl) {
+        if (res.is_complete) {
+          const pctPart = res.year_percentage !== null && res.year_percentage !== undefined && Number(res.total_max_marks || 0) > 0
+            ? ` • ${Number(res.year_percentage).toFixed(2)}%`
+            : "";
+          eqEl.textContent = `${res.grade_equivalent}${pctPart}`;
+          eqEl.style.color = "#34d399";
+        } else {
+          eqEl.textContent = "Semester Data Missing";
+          eqEl.style.color = "#fbbf24";
+        }
+      }
+      if (formulaEl) {
+        formulaEl.textContent = res.formula_breakdown;
+      }
+
+      drawCircularGauge(res.year_cgpa, res.scale_max || 10.0, res.is_complete);
+
+      // Summary totals & semester breakdown cards
+      const semListText = document.getElementById("ywResSemListText");
+      const totalCrEl = document.getElementById("ywResTotalCredits");
+      const totalQpEl = document.getElementById("ywResTotalQp");
+      const breakdownGrid = document.getElementById("ywSemBreakdownGrid");
+
+      if (semListText) {
+        semListText.textContent = (res.selected_semesters || []).map(n => `Sem ${n}`).join(" + ") || "None";
+      }
+      if (totalCrEl) totalCrEl.textContent = `${Number(res.total_marks_obtained || 0).toFixed(0)} / ${Number(res.total_max_marks || 0).toFixed(0)}`;
+      if (totalQpEl) totalQpEl.textContent = (res.year_percentage !== null && res.year_percentage !== undefined) ? `${Number(res.year_percentage).toFixed(2)}%` : "—";
+
+      if (breakdownGrid) {
+        breakdownGrid.innerHTML = (res.semester_details || []).map(det => `
+          <div class="futuristic-card" style="padding: 16px 18px; border-left: 3px solid ${det.is_recorded ? '#10b981' : '#f59e0b'};">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <strong style="font-size: 0.875rem; color: #ffffff;">Semester ${det.semester_number}</strong>
+              <span class="badge" style="font-size: 0.65625rem; ${det.is_recorded ? 'background: rgba(16, 185, 129, 0.15); color: #34d399;' : 'background: rgba(245, 158, 11, 0.15); color: #fbbf24;'}">
+                ${det.status}
+              </span>
+            </div>
+            ${det.is_recorded
+              ? `<div style="font-size: 1.75rem; font-weight: 800; color: #38bdf8; line-height: 1.1;">
+                   ${Number(det.sgpa || 0).toFixed(2)} <span style="font-size: 0.6875rem; color: #94a3b8; font-weight: 600;">Est. SGPA</span>
+                 </div>
+                 <div style="font-size: 0.71875rem; color: #cbd5e1; margin-top: 6px;">
+                   ${Number(det.max_marks || 0) > 0 ? `${Number(det.marks_obtained || 0).toFixed(0)}/${Number(det.max_marks).toFixed(0)} Marks &bull; ${Number(det.marks_percentage || 0).toFixed(2)}%` : 'Marks not recorded'}
+                 </div>`
+              : `<div style="font-size: 1.1rem; font-weight: 700; color: #fbbf24; margin: 8px 0 4px 0;">
+                   Semester Data Missing
+                 </div>
+                 <a href="/semesters/new" style="font-size: 0.71875rem; color: #a78bfa; text-decoration: none;">
+                   + Add Semester ${det.semester_number} Records &rarr;
+                 </a>`
+            }
+          </div>
+        `).join("");
+      }
+
+      // Comparison cards
+      const compCardsGrid = document.getElementById("ywComparisonCardsGrid");
+      const compBadge = document.getElementById("ywCompCompletedBadge");
+      if (ywSummary && compBadge) {
+        compBadge.textContent = `${ywSummary.completed_count} of 4 Years Completed`;
+      }
+      if (ywSummary && compCardsGrid) {
+        compCardsGrid.innerHTML = (ywSummary.years || []).map(item => `
+          <div style="background: rgba(14, 13, 30, 0.68); border: 1px solid ${item.is_complete ? 'rgba(16, 185, 129, 0.38)' : 'rgba(148, 163, 184, 0.22)'}; border-radius: 14px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 0.75rem; font-weight: 700; color: #c4b5fd; text-transform: uppercase;">${item.year_name}</span>
+              <span class="badge" style="font-size: 0.625rem; ${item.is_complete ? 'background: rgba(16, 185, 129, 0.15); color: #34d399;' : 'background: rgba(245, 158, 11, 0.15); color: #fbbf24;'}">
+                ${item.is_complete ? 'Completed' : 'Incomplete'}
+              </span>
+            </div>
+            <div style="font-size: 0.6875rem; color: #94a3b8; margin-bottom: 8px;">${item.semester_pair_label}</div>
+            <div style="font-size: 1.55rem; font-weight: 800; color: ${item.year_cgpa !== null ? '#34d399' : '#94a3b8'};">
+              ${item.year_cgpa !== null ? `${item.year_cgpa.toFixed(2)} / ${item.scale_max.toFixed(0)}` : 'Pending'}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      renderComparisonChart();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    async function calculateSelectedYearwise(scrollToResult = false) {
+      const sems = getSelectedSemesters();
+      const scaleKey = scaleSelectEl ? scaleSelectEl.value : "";
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+      if (calcBtn) {
+        calcBtn.disabled = true;
+      }
+
+      try {
+        const resp = await fetch("/calculator/api/yearwise", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+          body: JSON.stringify({
+            semesters: sems,
+            scale: scaleKey || undefined,
+          }),
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data.success) {
+          ywSummary = data.yearwise;
+          customResult = data.custom_result;
+          renderResultsUI();
+
+          if (scrollToResult) {
+            const resEl = document.getElementById("ywResultSection");
+            if (resEl) {
+              resEl.classList.remove("animate-pulse-glow");
+              void resEl.offsetWidth;
+              resEl.classList.add("animate-pulse-glow");
+              resEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error calculating year-wise CGPA:", err);
+      } finally {
+        if (calcBtn) {
+          calcBtn.disabled = false;
+        }
+      }
+    }
+
+    // Event bindings:
+    // 1. Academic Year Preset Cards
+    if (presetContainer) {
+      presetContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest(".yw-preset-card");
+        if (!btn) return;
+        const pair = (btn.getAttribute("data-sems") || "1,2").split(",").map(Number);
+        if (firstSemSelect && pair[0]) firstSemSelect.value = String(pair[0]);
+        if (secondSemSelect && pair[1]) secondSemSelect.value = String(pair[1]);
+        syncCheckboxesFromList(pair);
+        syncPresetHighlights(pair);
+        calculateSelectedYearwise(false);
+      });
+    }
+
+    // 2. Paired Dropdowns
+    function handleDropdownChange() {
+      if (!firstSemSelect || !secondSemSelect) return;
+      const s1 = parseInt(firstSemSelect.value);
+      const s2 = parseInt(secondSemSelect.value);
+      const combined = Array.from(new Set([s1, s2])).sort((a, b) => a - b);
+      syncCheckboxesFromList(combined);
+      syncPresetHighlights(combined);
+      calculateSelectedYearwise(false);
+    }
+    if (firstSemSelect) firstSemSelect.addEventListener("change", handleDropdownChange);
+    if (secondSemSelect) secondSemSelect.addEventListener("change", handleDropdownChange);
+
+    // 3. Individual Checkboxes (custom multi-semester selection)
+    if (checkboxesWrap) {
+      checkboxesWrap.addEventListener("change", () => {
+        const selected = getSelectedSemesters();
+        checkboxesWrap.querySelectorAll(".yw-sem-check-pill").forEach(pill => {
+          const cb = pill.querySelector(".yw-sem-checkbox");
+          pill.classList.toggle("is-checked", Boolean(cb && cb.checked));
+        });
+        if (selected.length >= 1 && firstSemSelect) {
+          firstSemSelect.value = String(selected[0]);
+        }
+        if (selected.length >= 2 && secondSemSelect) {
+          secondSemSelect.value = String(selected[1]);
+        }
+        syncPresetHighlights(selected);
+      });
+    }
+
+    // 4. Explicit Calculate Button
+    if (calcBtn) {
+      calcBtn.addEventListener("click", () => {
+        calculateSelectedYearwise(true);
+      });
+    }
+
+    // Expose re-render hook when parent switches to Year-Wise tab
+    window.refreshYearwiseCalculatorUI = function () {
+      calculateSelectedYearwise(false);
+    };
+
+    // Initial render
+    renderResultsUI();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initYearwiseCalculatorComponent);
+  } else {
+    initYearwiseCalculatorComponent();
+  }
+})();
+</script>

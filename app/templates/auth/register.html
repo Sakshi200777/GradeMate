@@ -6,26 +6,47 @@
 <div class="auth-page">
   <div class="auth-card">
     <div class="auth-header">
-      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" class="auth-logo">
+      <button type="button"
+              class="brand-logo-glow js-logo-preview-trigger auth-logo"
+              aria-label="Enlarge GradeMate logo preview"
+              title="Click to enlarge GradeMate logo"
+              style="width: 60px; height: 60px; margin: 0 auto var(--space-4);">
+        <img src="{{ url_for('static', filename='images/grademate-logo.jpg') }}" alt="GradeMate Logo">
+      </button>
       <h1 class="card-title" style="font-size: var(--font-size-xl); margin-bottom: var(--space-1);">Create an Account</h1>
-      <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Start tracking your GPA and semester credits</p>
+      <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Start tracking your marks, SGPA, and CGPA</p>
     </div>
 
     <form method="POST" action="{{ url_for('auth.register') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-group">
         <label for="full_name" class="form-label required">Full Name</label>
-        <input type="text" id="full_name" name="full_name" class="form-control" placeholder="Alex Taylor" required>
+        <input type="text" id="full_name" name="full_name" class="form-control" placeholder="Alex Taylor" value="{{ form.full_name.data if form and form.full_name.data else '' }}" required autofocus>
+        {% if form and form.full_name.errors %}
+          <span style="display: block; font-size: var(--font-size-xs); color: var(--color-accent-rose); margin-top: var(--space-1);">
+            {{ form.full_name.errors[0] }}
+          </span>
+        {% endif %}
       </div>
 
       <div class="form-group">
         <label for="email" class="form-label required">College Email</label>
-        <input type="email" id="email" name="email" class="form-control" placeholder="alex@university.edu" required>
+        <input type="email" id="email" name="email" class="form-control" placeholder="alex@university.edu" value="{{ form.email.data if form and form.email.data else '' }}" required>
+        {% if form and form.email.errors %}
+          <span style="display: block; font-size: var(--font-size-xs); color: var(--color-accent-rose); margin-top: var(--space-1);">
+            {{ form.email.errors[0] }}
+          </span>
+        {% endif %}
       </div>
 
       <div class="form-group">
         <label for="password" class="form-label required">Password</label>
         <input type="password" id="password" name="password" class="form-control" placeholder="At least 8 characters" minlength="8" required>
+        {% if form and form.password.errors %}
+          <span style="display: block; font-size: var(--font-size-xs); color: var(--color-accent-rose); margin-top: var(--space-1);">
+            {{ form.password.errors[0] }}
+          </span>
+        {% endif %}
       </div>
 
       <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: var(--space-2);">

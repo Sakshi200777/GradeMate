@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GradeMate Academic Transcript — GRADEMATE – ACADEMIC RESULT STATEMENT — {{ current_user.full_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --purple-950: #2e1065;
+      --purple-900: #4c1d95;
+      --purple-800: #5b21b6;
+      --purple-700: #6d28d9;
+      --purple-600: #7c3aed;
+      --purple-500: #8b5cf6;
+      --purple-300: #c4b5fd;
+      --purple-200: #ddd6fe;
+      --purple-100: #ede9fe;
+      --purple-50: #f5f3ff;
+      --lavender-tint: #faf8ff;
+      --ink-900: #1e1b4b;
+      --ink-700: #334155;
+      --ink-500: #64748b;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --amber-700: #b45309;
+      --amber-50: #fffbeb;
+      --rose-700: #be123c;
+      --rose-50: #fff1f2;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-900);
+      background: #f3effc;
+      line-height: 1.42;
+      padding: 18px 12px 32px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Screen-only toolbar */
+    .action-bar {
+      max-width: 210mm;
+      margin: 0 auto 14px auto;
+      background: #ffffff;
+      border: 1px solid var(--purple-200);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: 0 6px 20px rgba(76, 29, 149, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-bar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      font-family: var(--font-sans);
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple-800), var(--purple-600));
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(109, 40, 217, 0.3);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--purple-900), var(--purple-700));
+    }
+
+    .btn-secondary {
+      background: var(--purple-50);
+      color: var(--purple-900);
+      border-color: var(--purple-200);
+    }
+    .btn-secondary:hover {
+      background: var(--purple-100);
+    }
+
+    .sem-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--purple-200);
+      color: var(--purple-900);
+      background: #ffffff;
+    }
+    .sem-pill.active {
+      background: var(--purple-800);
+      color: #ffffff;
+      border-color: var(--purple-800);
+    }
+
+    /* Quick screen-only student info editor */
+    .missing-banner {
+      background: #faf5ff;
+      border: 1px solid var(--purple-300);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--purple-950);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .inline-profile-drawer {
+      display: none;
+      background: #fcfaff;
+      border: 1px solid var(--purple-200);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .inline-profile-drawer.open {
+      display: block;
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .drawer-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--purple-900);
+      margin-bottom: 3px;
+    }
+
+    .drawer-field input {
+      width: 100%;
+      padding: 6px 9px;
+      font-size: 12px;
+      border: 1px solid var(--purple-200);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink-900);
+      font-family: var(--font-sans);
+    }
+
+    /* Main A4 Marksheet Container */
+    .transcript-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 20px 24px 18px;
+      border: 2px solid var(--purple-800);
+      border-radius: 6px;
+      box-shadow: 0 12px 34px rgba(46, 16, 101, 0.14);
+      position: relative;
+    }
+
+    .sheet-inner-frame {
+      border: 1px solid var(--purple-200);
+      padding: 16px 18px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #ffffff 0%, #fcfaff 100%);
+    }
+
+    /* 1. Marksheet Header: Logo Top-Left | Title Top-Centre | Photo Top-Right */
+    .marksheet-header {
+      display: grid;
+      grid-template-columns: 78px 1fr 82px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ms-logo-box {
+      width: 74px;
+      height: 74px;
+      border-radius: 10px;
+      border: 2px solid var(--purple-700);
+      background: #130f26;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(109, 40, 217, 0.2);
+    }
+
+    .ms-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .ms-header-center {
+      text-align: center;
+      padding: 0 6px;
+    }
+
+    .ms-main-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--purple-900);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .ms-univ-subtitle {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-900);
+      margin-top: 4px;
+    }
+
+    .ms-doc-tag {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 2px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--purple-800);
+      background: var(--purple-50);
+      border: 1px solid var(--purple-200);
+      border-radius: 999px;
+    }
+
+    .ms-photo-box {
+      width: 78px;
+      height: 90px;
+      border-radius: 8px;
+      border: 2px solid var(--purple-700);
+      background: var(--purple-50);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      justify-self: end;
+      box-shadow: 0 3px 10px rgba(109, 40, 217, 0.16);
+    }
+
+    .ms-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ms-photo-fallback {
+      text-align: center;
+      color: var(--purple-800);
+      padding: 4px;
+    }
+    .ms-photo-initials {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .ms-photo-note {
+      font-size: 8.5px;
+      font-weight: 600;
+      color: var(--ink-500);
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .header-divider {
+      height: 3px;
+      background: linear-gradient(90deg, var(--purple-900) 0%, var(--purple-600) 50%, var(--purple-900) 100%);
+      border-radius: 999px;
+      margin: 12px 0 14px 0;
+    }
+
+    /* Section Bars */
+    .section-band {
+      background: linear-gradient(135deg, var(--purple-900) 0%, var(--purple-700) 100%);
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 5px 5px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .section-band h2 {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .section-band-meta {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--purple-100);
+    }
+
+    /* 4. Student Information Section */
+    .student-info-section {
+      margin-bottom: 14px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .student-info-box {
+      border: 1px solid var(--purple-200);
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      background: var(--lavender-tint);
+      padding: 10px 12px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 18px;
+    }
+
+    .info-row {
+      display: grid;
+      grid-template-columns: 132px 1fr;
+      align-items: baseline;
+      gap: 6px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #e9d5ff;
+      font-size: 11.5px;
+    }
+
+    .info-label {
+      font-weight: 700;
+      color: var(--purple-900);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .info-value {
+      font-weight: 600;
+      color: var(--ink-900);
+      word-break: break-word;
+    }
+
+    .value-missing {
+      color: var(--ink-500);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    /* 5. Semester Result Section */
+    .result-section {
+      margin-bottom: 14px;
+    }
+
+    .marks-table-wrap {
+      border: 1px solid var(--purple-200);
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      overflow-x: auto;
+    }
+
+    .marks-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      background: #ffffff;
+    }
+
+    .marks-table thead th {
+      background: var(--purple-100);
+      color: var(--purple-950);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 7px 7px;
+      border: 1px solid var(--purple-200);
+      text-align: left;
+    }
+
+    .marks-table tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .marks-table tbody tr:nth-child(even) {
+      background: #faf5ff;
+    }
+
+    .marks-table tbody td {
+      padding: 6.5px 7px;
+      border: 1px solid var(--purple-200);
+      color: var(--ink-900);
+      vertical-align: middle;
+    }
+
+    .marks-table tfoot td {
+      background: var(--purple-50);
+      padding: 7px 8px;
+      border: 1px solid var(--purple-200);
+      font-weight: 700;
+      color: var(--purple-950);
+      font-size: 11.5px;
+    }
+
+    .text-center { text-align: center !important; }
+    .text-right { text-align: right !important; }
+    .mono { font-family: var(--font-mono); }
+
+    .grade-pill {
+      display: inline-block;
+      min-width: 28px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 11px;
+      background: var(--purple-100);
+      color: var(--purple-900);
+      border: 1px solid var(--purple-300);
+    }
+
+    .grade-pill-fail {
+      background: var(--rose-50);
+      color: var(--rose-700);
+      border-color: #fecdd3;
+    }
+
+    /* Performance breakdown strip below table */
+    .table-metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      background: var(--purple-50);
+      border: 1px solid var(--purple-200);
+      border-radius: 5px;
+      padding: 9px 12px;
+      margin-top: 10px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .tm-item-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--purple-800);
+    }
+
+    .tm-item-value {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-900);
+      margin-top: 2px;
+    }
+
+    .tm-method-note {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--purple-900);
+      margin-top: 1px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status-pass {
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      border: 1px solid #a7f3d0;
+    }
+
+    .status-reappear {
+      background: var(--amber-50);
+      color: var(--amber-700);
+      border: 1px solid #fde68a;
+    }
+
+    .status-fail {
+      background: var(--rose-50);
+      color: var(--rose-700);
+      border: 1px solid #fecdd3;
+    }
+
+    /* 6. Result Summary Section */
+    .summary-section {
+      margin-bottom: 14px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      border: 1px solid var(--purple-200);
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      background: #ffffff;
+      padding: 10px;
+    }
+
+    .summary-box {
+      background: var(--lavender-tint);
+      border: 1px solid var(--purple-200);
+      border-top: 3px solid var(--purple-700);
+      border-radius: 5px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .summary-box-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--purple-900);
+      margin-bottom: 4px;
+    }
+
+    .summary-box-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink-900);
+      font-family: var(--font-mono);
+    }
+
+    .summary-box-sub {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--ink-500);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    /* 7. Footer & Signatures Section */
+    .marksheet-footer {
+      border-top: 2px solid var(--purple-200);
+      padding-top: 14px;
+      margin-top: 10px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .signature-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    .sig-block {
+      text-align: center;
+      font-size: 10.5px;
+    }
+
+    .sig-date-box {
+      text-align: left;
+      font-size: 11px;
+      color: var(--ink-700);
+    }
+    .sig-date-box strong {
+      color: var(--purple-900);
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .sig-line {
+      height: 30px;
+      border-bottom: 1.5px solid var(--purple-800);
+      margin-bottom: 5px;
+    }
+
+    .sig-title {
+      font-weight: 700;
+      color: var(--purple-900);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .footer-disclaimer {
+      background: var(--purple-50);
+      border: 1px solid var(--purple-200);
+      border-radius: 4px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--ink-700);
+    }
+
+    .footer-disclaimer strong {
+      color: var(--purple-900);
+    }
+
+    /* Responsive Preview on Mobile Screens */
+    @media (max-width: 720px) {
+      .transcript-sheet {
+        padding: 12px;
+      }
+      .sheet-inner-frame {
+        padding: 12px;
+      }
+      .marksheet-header {
+        grid-template-columns: 56px 1fr 60px;
+        gap: 8px;
+      }
+      .ms-logo-box {
+        width: 54px;
+        height: 54px;
+      }
+      .ms-photo-box {
+        width: 58px;
+        height: 70px;
+      }
+      .ms-main-title {
+        font-size: 13px;
+      }
+      .ms-univ-subtitle {
+        font-size: 11px;
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+      .info-row {
+        grid-template-columns: 118px 1fr;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .signature-row {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+    }
+
+    /* Strict A4 Portrait Print Rules */
+    @page {
+      size: A4 portrait;
+      margin: 7.5mm 9mm;
+    }
+
+    @media print {
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box !important;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+      }
+
+      /* Hide ALL non-marksheet chrome, navigation, buttons, animations */
+      .no-print,
+      .action-bar,
+      .app-sidebar,
+      .app-topbar,
+      .mobile-bottom-nav,
+      .academic-bg-stage,
+      .btn,
+      nav,
+      aside,
+      header.app-header,
+      footer.app-footer {
+        display: none !important;
+      }
+
+      .transcript-sheet {
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: 281mm !important;
+        margin: 0 !important;
+        padding: 5px !important;
+        box-shadow: none !important;
+        border: 2px solid var(--purple-800) !important;
+        border-radius: 0 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+        zoom: var(--print-zoom, 1);
+      }
+
+      .sheet-inner-frame {
+        padding: 9px 11px !important;
+      }
+
+      /* Ensure 3-column marksheet header, 2-column student info, 5-column summary & 3-column footer in PDF */
+      .marksheet-header {
+        grid-template-columns: 60px 1fr 64px !important;
+        gap: 10px !important;
+      }
+      .ms-logo-box {
+        width: 58px !important;
+        height: 58px !important;
+        padding: 3px !important;
+      }
+      .ms-photo-box {
+        width: 62px !important;
+        height: 72px !important;
+      }
+      .ms-main-title {
+        font-size: 15px !important;
+        line-height: 1.15 !important;
+      }
+      .ms-univ-subtitle {
+        font-size: 11px !important;
+        margin-top: 2px !important;
+      }
+      .ms-doc-tag {
+        margin-top: 3px !important;
+        padding: 1.5px 8px !important;
+        font-size: 9px !important;
+      }
+      .header-divider {
+        height: 2px !important;
+        margin: 7px 0 8px 0 !important;
+      }
+
+      .section-band {
+        padding: 4px 10px !important;
+      }
+      .section-band h2 {
+        font-size: 10.5px !important;
+      }
+      .section-band-meta {
+        font-size: 9.5px !important;
+      }
+
+      .student-info-section,
+      .result-section,
+      .summary-section {
+        margin-bottom: 7px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .student-info-box {
+        padding: 6px 10px !important;
+      }
+      .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 2.5px 14px !important;
+      }
+      .info-row {
+        grid-template-columns: 112px 1fr !important;
+        padding: 2px 0 !important;
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+      }
+      .info-label {
+        font-size: 9px !important;
+      }
+
+      .marks-table-wrap {
+        overflow: visible !important;
+      }
+      .marks-table {
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+      }
+      .marks-table thead {
+        display: table-header-group;
+      }
+      .marks-table thead th {
+        padding: 4.5px 5px !important;
+        font-size: 8.8px !important;
+      }
+      .marks-table tbody td {
+        padding: 4px 5px !important;
+      }
+      .marks-table tfoot td {
+        padding: 4.5px 6px !important;
+        font-size: 10px !important;
+      }
+      .grade-pill {
+        font-size: 9.5px !important;
+        padding: 1px 5px !important;
+        min-width: 24px !important;
+      }
+
+      .table-metrics-bar {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        padding: 5px 8px !important;
+        margin-top: 6px !important;
+      }
+      .tm-item-label {
+        font-size: 8.2px !important;
+      }
+      .tm-item-value {
+        font-size: 11px !important;
+        margin-top: 1px !important;
+      }
+      .tm-method-note {
+        font-size: 8px !important;
+        line-height: 1.2 !important;
+      }
+      .status-badge {
+        font-size: 9.5px !important;
+        padding: 1px 6px !important;
+      }
+      .credit-totals-note {
+        margin-top: 4px !important;
+        font-size: 9px !important;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        padding: 6px 8px !important;
+      }
+      .summary-box {
+        padding: 5px 4px !important;
+        border-top-width: 2.5px !important;
+      }
+      .summary-box-label {
+        font-size: 8.2px !important;
+        margin-bottom: 2px !important;
+      }
+      .summary-box-val {
+        font-size: 13.5px !important;
+        line-height: 1.15 !important;
+      }
+      .summary-box-sub {
+        font-size: 8px !important;
+        margin-top: 1px !important;
+      }
+
+      .marksheet-footer {
+        padding-top: 7px !important;
+        margin-top: 5px !important;
+        border-top-width: 1.5px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .signature-row {
+        grid-template-columns: 1fr 1fr 1fr !important;
+        gap: 12px !important;
+        margin-bottom: 5px !important;
+      }
+      .sig-date-box {
+        font-size: 9.5px !important;
+      }
+      .sig-date-box strong {
+        font-size: 8.5px !important;
+      }
+      .sig-line {
+        height: 18px !important;
+        margin-bottom: 3px !important;
+      }
+      .sig-title {
+        font-size: 8.5px !important;
+      }
+      .footer-disclaimer {
+        padding: 4px 8px !important;
+        font-size: 8.8px !important;
+      }
+
+      /* Adaptive print compaction for marksheets with many subjects */
+      .transcript-sheet.print-compact {
+        padding: 4px !important;
+      }
+      .transcript-sheet.print-compact .sheet-inner-frame {
+        padding: 6px 8px !important;
+      }
+      .transcript-sheet.print-compact .header-divider {
+        margin: 5px 0 6px 0 !important;
+      }
+      .transcript-sheet.print-compact .student-info-section,
+      .transcript-sheet.print-compact .result-section,
+      .transcript-sheet.print-compact .summary-section {
+        margin-bottom: 5px !important;
+      }
+      .transcript-sheet.print-compact .marks-table {
+        font-size: 9.2px !important;
+      }
+      .transcript-sheet.print-compact .marks-table thead th,
+      .transcript-sheet.print-compact .marks-table tbody td,
+      .transcript-sheet.print-compact .marks-table tfoot td {
+        padding: 2.5px 4px !important;
+      }
+      .transcript-sheet.print-compact .sig-line {
+        height: 13px !important;
+      }
+      .transcript-sheet.print-hide-signatures .signature-row {
+        display: none !important;
+      }
+      .transcript-sheet.print-hide-footer .marksheet-footer {
+        display: none !important;
+      }
+    }
+
+    /* Hidden measurement mirror matching print dimensions without affecting screen layout */
+    .transcript-sheet.print-sim {
+      position: fixed !important;
+      left: -10000px !important;
+      top: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      width: 192mm !important;
+      max-width: 192mm !important;
+      margin: 0 !important;
+      padding: 5px !important;
+      box-shadow: none !important;
+      border: 2px solid var(--purple-800) !important;
+      border-radius: 0 !important;
+    }
+    .transcript-sheet.print-sim .sheet-inner-frame { padding: 9px 11px !important; }
+    .transcript-sheet.print-sim .marksheet-header { grid-template-columns: 60px 1fr 64px !important; gap: 10px !important; }
+    .transcript-sheet.print-sim .ms-logo-box { width: 58px !important; height: 58px !important; padding: 3px !important; }
+    .transcript-sheet.print-sim .ms-photo-box { width: 62px !important; height: 72px !important; }
+    .transcript-sheet.print-sim .ms-main-title { font-size: 15px !important; line-height: 1.15 !important; }
+    .transcript-sheet.print-sim .ms-univ-subtitle { font-size: 11px !important; margin-top: 2px !important; }
+    .transcript-sheet.print-sim .ms-doc-tag { margin-top: 3px !important; padding: 1.5px 8px !important; font-size: 9px !important; }
+    .transcript-sheet.print-sim .header-divider { height: 2px !important; margin: 7px 0 8px 0 !important; }
+    .transcript-sheet.print-sim .section-band { padding: 4px 10px !important; }
+    .transcript-sheet.print-sim .section-band h2 { font-size: 10.5px !important; }
+    .transcript-sheet.print-sim .section-band-meta { font-size: 9.5px !important; }
+    .transcript-sheet.print-sim .student-info-section,
+    .transcript-sheet.print-sim .result-section,
+    .transcript-sheet.print-sim .summary-section { margin-bottom: 7px !important; }
+    .transcript-sheet.print-sim .student-info-box { padding: 6px 10px !important; }
+    .transcript-sheet.print-sim .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 2.5px 14px !important; }
+    .transcript-sheet.print-sim .info-row { grid-template-columns: 112px 1fr !important; padding: 2px 0 !important; font-size: 10px !important; line-height: 1.25 !important; }
+    .transcript-sheet.print-sim .info-label { font-size: 9px !important; }
+    .transcript-sheet.print-sim .marks-table { font-size: 10px !important; line-height: 1.25 !important; }
+    .transcript-sheet.print-sim .marks-table thead th { padding: 4.5px 5px !important; font-size: 8.8px !important; }
+    .transcript-sheet.print-sim .marks-table tbody td { padding: 4px 5px !important; }
+    .transcript-sheet.print-sim .marks-table tfoot td { padding: 4.5px 6px !important; font-size: 10px !important; }
+    .transcript-sheet.print-sim .grade-pill { font-size: 9.5px !important; padding: 1px 5px !important; min-width: 24px !important; }
+    .transcript-sheet.print-sim .table-metrics-bar { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; padding: 5px 8px !important; margin-top: 6px !important; }
+    .transcript-sheet.print-sim .tm-item-label { font-size: 8.2px !important; }
+    .transcript-sheet.print-sim .tm-item-value { font-size: 11px !important; margin-top: 1px !important; }
+    .transcript-sheet.print-sim .tm-method-note { font-size: 8px !important; line-height: 1.2 !important; }
+    .transcript-sheet.print-sim .status-badge { font-size: 9.5px !important; padding: 1px 6px !important; }
+    .transcript-sheet.print-sim .credit-totals-note { margin-top: 4px !important; font-size: 9px !important; }
+    .transcript-sheet.print-sim .summary-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; padding: 6px 8px !important; }
+    .transcript-sheet.print-sim .summary-box { padding: 5px 4px !important; border-top-width: 2.5px !important; }
+    .transcript-sheet.print-sim .summary-box-label { font-size: 8.2px !important; margin-bottom: 2px !important; }
+    .transcript-sheet.print-sim .summary-box-val { font-size: 13.5px !important; line-height: 1.15 !important; }
+    .transcript-sheet.print-sim .summary-box-sub { font-size: 8px !important; margin-top: 1px !important; }
+    .transcript-sheet.print-sim .marksheet-footer { padding-top: 7px !important; margin-top: 5px !important; border-top-width: 1.5px !important; }
+    .transcript-sheet.print-sim .signature-row { grid-template-columns: 1fr 1fr 1fr !important; gap: 12px !important; margin-bottom: 5px !important; }
+    .transcript-sheet.print-sim .sig-date-box { font-size: 9.5px !important; }
+    .transcript-sheet.print-sim .sig-date-box strong { font-size: 8.5px !important; }
+    .transcript-sheet.print-sim .sig-line { height: 18px !important; margin-bottom: 3px !important; }
+    .transcript-sheet.print-sim .sig-title { font-size: 8.5px !important; }
+    .transcript-sheet.print-sim .footer-disclaimer { padding: 4px 8px !important; font-size: 8.8px !important; }
+    .transcript-sheet.print-sim.print-compact { padding: 4px !important; }
+    .transcript-sheet.print-sim.print-compact .sheet-inner-frame { padding: 6px 8px !important; }
+    .transcript-sheet.print-sim.print-compact .header-divider { margin: 5px 0 6px 0 !important; }
+    .transcript-sheet.print-sim.print-compact .student-info-section,
+    .transcript-sheet.print-sim.print-compact .result-section,
+    .transcript-sheet.print-sim.print-compact .summary-section { margin-bottom: 5px !important; }
+    .transcript-sheet.print-sim.print-compact .marks-table { font-size: 9.2px !important; }
+    .transcript-sheet.print-sim.print-compact .marks-table thead th,
+    .transcript-sheet.print-sim.print-compact .marks-table tbody td,
+    .transcript-sheet.print-sim.print-compact .marks-table tfoot td { padding: 2.5px 4px !important; }
+    .transcript-sheet.print-sim.print-compact .sig-line { height: 13px !important; }
+    .transcript-sheet.print-sim.print-hide-signatures .signature-row { display: none !important; }
+    .transcript-sheet.print-sim.print-hide-footer .marksheet-footer { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Screen-Only Action & Control Bar -->
+  <div class="action-bar no-print">
+    <div class="action-bar-row">
+      <div class="action-group">
+        <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">
+          &larr; Analytics
+        </a>
+        {% if sem_report and sem_report.semester_id %}
+          <a href="{{ url_for('semesters.view_semester', semester_id=sem_report.semester_id) }}" class="btn btn-secondary">
+            Semester {{ sem_report.semester_number }} Details
+          </a>
+        {% endif %}
+        <a href="{{ url_for('profile.edit') }}" class="btn btn-secondary">
+          My Profile
+        </a>
+      </div>
+
+      <div class="action-group">
+        <button type="button" id="toggleProfileDrawerBtn" class="btn btn-secondary">
+          Edit Student Info
+        </button>
+        <button type="button" onclick="window.print()" class="btn btn-primary" id="printStatementPdfBtn">
+          Print Statement / Save as PDF
+        </button>
+      </div>
+    </div>
+
+    {% if semesters and semesters|length > 0 %}
+      <div class="action-bar-row" style="border-top: 1px solid var(--purple-100); padding-top: 8px;">
+        <div class="action-group">
+          <span style="font-size: 11.5px; font-weight: 700; color: var(--purple-900);">Select Semester Marksheet:</span>
+          {% for s in semesters %}
+            <a href="{{ url_for('reports.print_transcript', semester=s.semester_number) }}"
+               class="sem-pill {% if sem_report and sem_report.semester_number == s.semester_number %}active{% endif %}">
+              Semester {{ s.semester_number }}
+            </a>
+          {% endfor %}
+        </div>
+        {% if is_live_preview %}
+          <span style="font-size: 11px; font-weight: 700; color: var(--amber-700);">Live Calculator Preview</span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if missing_fields %}
+      <div class="missing-banner">
+        <span>
+          <strong>Missing Student Details:</strong> {{ missing_fields|join(', ') }} not set in My Profile. Update them below (no fake data is inserted).
+        </span>
+        <button type="button" id="bannerEditInfoBtn" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11.5px;">
+          Complete Student Info
+        </button>
+      </div>
+    {% endif %}
+
+    <!-- Screen-Only Inline Profile Updater (Syncs directly with My Profile DB) -->
+    <form method="POST" action="{{ url_for('reports.update_print_profile') }}" id="inlineProfileDrawer" class="inline-profile-drawer">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="semester_number" value="{{ sem_report.semester_number if sem_report else 1 }}">
+
+      <div style="font-size: 12px; font-weight: 800; color: var(--purple-900); margin-bottom: 10px;">
+        Update Student Information (Saved Directly to My Profile)
+      </div>
+
+      <div class="drawer-grid">
+        <div class="drawer-field">
+          <label for="pf_full_name">Student Name</label>
+          <input type="text" id="pf_full_name" name="full_name" value="{{ current_user.full_name }}" required>
+        </div>
+        <div class="drawer-field">
+          <label for="pf_father_name">Father's Name</label>
+          <input type="text" id="pf_father_name" name="father_name" value="{{ current_user.father_name or '' }}" placeholder="Father's full name">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_mother_name">Mother's Name (Optional)</label>
+          <input type="text" id="pf_mother_name" name="mother_name" value="{{ current_user.mother_name or '' }}" placeholder="Mother's full name">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_dob">Date of Birth</label>
+          <input type="date" id="pf_dob" name="date_of_birth" value="{{ current_user.date_of_birth or '' }}">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_college">College Name</label>
+          <input type="text" id="pf_college" name="college_name" value="{{ current_user.college_name or '' }}" placeholder="College / Department">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_university">University Name</label>
+          <input type="text" id="pf_university" name="university_name" value="{{ current_user.university_name or '' }}">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_course">Course / Program</label>
+          <input type="text" id="pf_course" name="course" value="{{ current_user.course or '' }}">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_branch">Branch / Specialization</label>
+          <input type="text" id="pf_branch" name="branch" value="{{ current_user.branch or '' }}">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_session">Academic Session</label>
+          <input type="text" id="pf_session" name="academic_session" value="{{ current_user.academic_session or '' }}" placeholder="e.g. 2024–2025">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_roll">Roll Number</label>
+          <input type="text" id="pf_roll" name="student_id" value="{{ current_user.student_id or '' }}" placeholder="University Roll No.">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_reg">Registration Number</label>
+          <input type="text" id="pf_reg" name="registration_number" value="{{ current_user.registration_number or '' }}" placeholder="Registration No.">
+        </div>
+        <div class="drawer-field">
+          <label for="pf_exam_type">Examination Type (Optional)</label>
+          <input type="text" id="pf_exam_type" name="exam_type" value="{{ current_user.exam_type or '' }}" placeholder="e.g. Regular">
+        </div>
+      </div>
+
+      <div class="action-group" style="justify-content: flex-end;">
+        <button type="button" id="cancelDrawerBtn" class="btn btn-secondary">Close</button>
+        <button type="submit" class="btn btn-primary">Save to My Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Dedicated Printable University-Style A4 Purple Marksheet -->
+  <main class="transcript-sheet" id="marksheetDocument">
+    <div class="sheet-inner-frame">
+
+      <!-- 1. Professional Marksheet Header (Left Logo | Centre Title | Right Profile Photo) -->
+      <header class="marksheet-header">
+        <div class="ms-logo-box">
+          <img src="{{ url_for('static', filename='images/grademate-logo.jpg') }}" alt="GradeMate Logo">
+        </div>
+
+        <div class="ms-header-center">
+          <h1 class="ms-main-title">GRADEMATE – ACADEMIC RESULT STATEMENT</h1>
+          <div class="ms-univ-subtitle">{{ current_user.university_name }}</div>
+          <span class="ms-doc-tag">
+            {% if sem_report %}Semester {{ sem_report.semester_number }} Result Statement{% else %}Student Result Statement{% endif %}
+            &bull; {{ scale_title }}
+          </span>
+        </div>
+
+        <div class="ms-photo-box">
+          {% if current_user.avatar_url %}
+            <img src="{{ current_user.avatar_url }}" alt="{{ current_user.full_name }}">
+          {% else %}
+            <div class="ms-photo-fallback">
+              <div class="ms-photo-initials">{{ current_user.initials }}</div>
+              <div class="ms-photo-note">No Photo</div>
+            </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="header-divider"></div>
+
+      <!-- 4. Student Information Section -->
+      <section class="student-info-section">
+        <div class="section-band">
+          <h2>STUDENT INFORMATION</h2>
+          <span class="section-band-meta">Synced from My Profile</span>
+        </div>
+        <div class="student-info-box">
+          <div class="info-grid">
+            <div class="info-row">
+              <span class="info-label">Student Name</span>
+              <span class="info-value">{{ current_user.full_name }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Father's Name</span>
+              <span class="info-value {% if not current_user.father_name %}value-missing{% endif %}">
+                {{ current_user.father_name or 'Not Provided' }}
+              </span>
+            </div>
+            {% if current_user.mother_name %}
+              <div class="info-row">
+                <span class="info-label">Mother's Name</span>
+                <span class="info-value">{{ current_user.mother_name }}</span>
+              </div>
+            {% endif %}
+            <div class="info-row">
+              <span class="info-label">Date of Birth</span>
+              <span class="info-value {% if not formatted_dob %}value-missing{% endif %}">
+                {{ formatted_dob or 'Not Provided' }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">College Name</span>
+              <span class="info-value {% if not current_user.college_name %}value-missing{% endif %}">
+                {{ current_user.college_name or 'Not Provided' }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">University Name</span>
+              <span class="info-value">{{ current_user.university_name or 'Not Provided' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Course / Program</span>
+              <span class="info-value">
+                {{ current_user.course }}{% if current_user.branch %} — {{ current_user.branch }}{% endif %}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Academic Session</span>
+              <span class="info-value {% if not current_user.academic_session %}value-missing{% endif %}">
+                {{ current_user.academic_session or 'Not Provided' }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Semester</span>
+              <span class="info-value">
+                {% if sem_report %}Semester {{ sem_report.semester_number }}{% else %}Not Recorded{% endif %}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Roll Number</span>
+              <span class="info-value mono {% if not current_user.student_id %}value-missing{% endif %}">
+                {{ current_user.student_id or 'Not Provided' }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Registration No.</span>
+              <span class="info-value mono {% if not current_user.registration_number %}value-missing{% endif %}">
+                {{ current_user.registration_number or 'Not Provided' }}
+              </span>
+            </div>
+            {% if current_user.exam_type %}
+              <div class="info-row">
+                <span class="info-label">Examination Type</span>
+                <span class="info-value">{{ current_user.exam_type }}</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      {% if sem_report %}
+        <!-- 5. Semester Result Section -->
+        <section class="result-section">
+          <div class="section-band">
+            <h2>SEMESTER {{ sem_report.semester_number }} – ACADEMIC PERFORMANCE REPORT</h2>
+            <span class="section-band-meta">
+              {{ sem_report.academic_term }} &bull; Marks-Based Evaluation
+            </span>
+          </div>
+
+          <div class="marks-table-wrap">
+            <table class="marks-table">
+              <thead>
+                <tr>
+                  <th style="width: 6%;" class="text-center">S.No.</th>
+                  <th style="width: 13%;">Subject Code</th>
+                  <th>Subject Name</th>
+                  <th style="width: 13%;" class="text-right">Marks Obtained</th>
+                  <th style="width: 13%;" class="text-right">Maximum Marks</th>
+                  <th style="width: 12%;" class="text-right">Percentage</th>
+                  <th style="width: 12%;" class="text-center">Result Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for sub in sem_report.subjects %}
+                  <tr>
+                    <td class="text-center mono">{{ sub.s_no }}</td>
+                    <td class="mono" style="font-weight: 600;">{{ sub.course_code }}</td>
+                    <td style="font-weight: 600;">{{ sub.course_name }}</td>
+                    <td class="text-right mono">
+                      {% if sub.marks_obtained is not none %}
+                        {{ "%.0f"|format(sub.marks_obtained) if sub.marks_obtained % 1 == 0 else "%.1f"|format(sub.marks_obtained) }}
+                      {% else %}
+                        <span class="value-missing">Not Available</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-right mono">
+                      {% if sub.max_marks is not none %}
+                        {{ "%.0f"|format(sub.max_marks) if sub.max_marks % 1 == 0 else "%.1f"|format(sub.max_marks) }}
+                      {% else %}
+                        <span class="value-missing">Not Available</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-right mono">
+                      {% if sub.percentage is not none %}
+                        {{ "%.2f"|format(sub.percentage) }}%
+                      {% else %}
+                        <span class="value-missing">Not Available</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-center">
+                      <span class="grade-pill {% if not sub.is_pass %}grade-pill-fail{% endif %}">
+                        {{ 'Pass' if sub.is_pass else 'Fail' }} ({{ sub.grade_letter }})
+                      </span>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" style="text-transform: uppercase; font-size: 10.5px;">
+                    Semester {{ sem_report.semester_number }} Totals
+                  </td>
+                  <td class="text-right mono">
+                    {% if sem_report.has_marks %}
+                      {{ "%.0f"|format(sem_report.total_marks_obtained) if sem_report.total_marks_obtained % 1 == 0 else "%.1f"|format(sem_report.total_marks_obtained) }}
+                    {% else %}
+                      Not Available
+                    {% endif %}
+                  </td>
+                  <td class="text-right mono">
+                    {% if sem_report.has_marks %}
+                      {{ "%.0f"|format(sem_report.total_max_marks) if sem_report.total_max_marks % 1 == 0 else "%.1f"|format(sem_report.total_max_marks) }}
+                    {% else %}
+                      Not Available
+                    {% endif %}
+                  </td>
+                  <td class="text-right mono">
+                    {% if sem_report.marks_percentage is not none %}
+                      {{ "%.2f"|format(sem_report.marks_percentage) }}%
+                    {% else %}
+                      Not Available
+                    {% endif %}
+                  </td>
+                  <td class="text-center mono">SGPA: {{ "%.2f"|format(sem_report.sgpa) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Below-table required metrics & method clarity -->
+          <div class="table-metrics-bar">
+            <div>
+              <div class="tm-item-label">Total Marks Obtained</div>
+              <div class="tm-item-value mono">
+                {% if sem_report.has_marks %}
+                  {{ "%.0f"|format(sem_report.total_marks_obtained) if sem_report.total_marks_obtained % 1 == 0 else "%.1f"|format(sem_report.total_marks_obtained) }}
+                {% else %}
+                  <span class="value-missing">Not Available</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div>
+              <div class="tm-item-label">Maximum Total Marks</div>
+              <div class="tm-item-value mono">
+                {% if sem_report.has_marks %}
+                  {{ "%.0f"|format(sem_report.total_max_marks) if sem_report.total_max_marks % 1 == 0 else "%.1f"|format(sem_report.total_max_marks) }}
+                {% else %}
+                  <span class="value-missing">Not Available</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div>
+              <div class="tm-item-label">Actual Percentage</div>
+              <div class="tm-item-value mono">
+                {% if sem_report.marks_percentage is not none %}
+                  {{ "%.2f"|format(sem_report.marks_percentage) }}%
+                {% else %}
+                  <span class="value-missing">Not Available</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div>
+              <div class="tm-item-label">Marks-Based SGPA</div>
+              <div class="tm-item-value mono">
+                {{ "%.2f"|format(sem_report.sgpa) }} / {{ "%.1f"|format(scale_max) }}
+              </div>
+              <div class="tm-method-note">{{ sem_report.sgpa_label }}</div>
+            </div>
+
+            <div>
+              <div class="tm-item-label">Academic Result Status</div>
+              <div class="tm-item-value" style="margin-top: 3px;">
+                {% if sem_report.result_status == 'PASS' %}
+                  <span class="status-badge status-pass">PASS</span>
+                {% elif sem_report.result_status == 'REAPPEAR' %}
+                  <span class="status-badge status-reappear">REAPPEAR</span>
+                {% else %}
+                  <span class="status-badge status-fail">{{ sem_report.result_status }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Result Summary -->
+        <section class="summary-section">
+          <div class="section-band">
+            <h2>RESULT SUMMARY</h2>
+            <span class="section-band-meta">Semester {{ sem_report.semester_number }} Overview</span>
+          </div>
+          <div class="summary-grid">
+            <div class="summary-box">
+              <div class="summary-box-label">Total Subjects</div>
+              <div class="summary-box-val">{{ sem_report.total_subjects }}</div>
+              <div class="summary-box-sub">Courses Evaluated</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-box-label">Subjects Passed</div>
+              <div class="summary-box-val" style="color: var(--emerald-700);">{{ sem_report.passed_count }}</div>
+              <div class="summary-box-sub">Cleared</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-box-label">Failed / Reappear</div>
+              <div class="summary-box-val" style="color: {% if sem_report.failed_count > 0 %}var(--rose-700){% else %}var(--ink-900){% endif %};">
+                {{ sem_report.failed_count }}
+              </div>
+              <div class="summary-box-sub">Backlog Count</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-box-label">Overall Percentage</div>
+              <div class="summary-box-val">
+                {% if sem_report.marks_percentage is not none %}
+                  {{ "%.2f"|format(sem_report.marks_percentage) }}%
+                {% else %}
+                  N/A
+                {% endif %}
+              </div>
+              <div class="summary-box-sub">From Recorded Marks</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-box-label">Semester SGPA</div>
+              <div class="summary-box-val" style="color: var(--purple-800);">{{ "%.2f"|format(sem_report.sgpa) }}</div>
+              <div class="summary-box-sub">{{ sem_report.sgpa_short_label }}</div>
+            </div>
+          </div>
+        </section>
+      {% else %}
+        <section class="result-section">
+          <div class="section-band">
+            <h2>SEMESTER ACADEMIC PERFORMANCE REPORT</h2>
+          </div>
+          <div class="student-info-box" style="text-align: center; padding: 24px 16px;">
+            <p style="font-size: 13px; font-weight: 700; color: var(--purple-900);">
+              No saved semester records found for your account yet.
+            </p>
+            <p style="font-size: 11.5px; color: var(--ink-500); margin-top: 6px;">
+              Save a semester in the GPA Calculator or Semester Records to generate your Academic Result Statement.
+            </p>
+          </div>
+        </section>
+      {% endif %}
+
+      <!-- 7. Footer Section (No fake seals or fake signatures) -->
+      <footer class="marksheet-footer">
+        <div class="signature-row">
+          <div class="sig-date-box">
+            <strong>Date of Result Generation</strong>
+            <span>{{ generated_at.strftime('%d %B %Y') if generated_at else '' }}</span>
+          </div>
+
+          <div class="sig-block">
+            <div class="sig-line"></div>
+            <div class="sig-title">Student Signature</div>
+          </div>
+
+          <div class="sig-block">
+            <div class="sig-line"></div>
+            <div class="sig-title">Controller of Examination / Authorized Signature</div>
+          </div>
+        </div>
+
+        <div class="footer-disclaimer">
+          <span><strong>Generated using GradeMate Academic Suite</strong></span>
+          <span>Student-generated result statement for academic tracking only &bull; Not an officially issued university marksheet.</span>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById("toggleProfileDrawerBtn");
+      const bannerBtn = document.getElementById("bannerEditInfoBtn");
+      const cancelBtn = document.getElementById("cancelDrawerBtn");
+      const drawer = document.getElementById("inlineProfileDrawer");
+
+      function openDrawer(forceOpen) {
+        if (!drawer) return;
+        if (forceOpen) {
+          drawer.classList.add("open");
+        } else {
+          drawer.classList.toggle("open");
+        }
+      }
+
+      if (toggleBtn) toggleBtn.addEventListener("click", () => openDrawer(false));
+      if (bannerBtn) bannerBtn.addEventListener("click", () => openDrawer(true));
+      if (cancelBtn) cancelBtn.addEventListener("click", () => drawer && drawer.classList.remove("open"));
+
+      function fitMarksheetToOneA4Page() {
+        const sheet = document.getElementById("marksheetDocument");
+        if (!sheet) return;
+
+        sheet.classList.remove("print-compact", "print-hide-signatures", "print-hide-footer");
+        sheet.style.removeProperty("--print-zoom");
+
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;left:-10000px;top:0;height:278mm;width:1px;visibility:hidden;pointer-events:none;";
+        document.body.appendChild(probe);
+        const maxPrintableHeight = probe.getBoundingClientRect().height || 1050;
+        probe.remove();
+
+        const sim = sheet.cloneNode(true);
+        sim.removeAttribute("id");
+        sim.classList.add("print-sim");
+        document.body.appendChild(sim);
+
+        let h = sim.getBoundingClientRect().height;
+        if (h > maxPrintableHeight) {
+          sheet.classList.add("print-compact");
+          sim.classList.add("print-compact");
+          h = sim.getBoundingClientRect().height;
+        }
+        if (h > maxPrintableHeight) {
+          sheet.classList.add("print-hide-signatures");
+          sim.classList.add("print-hide-signatures");
+          h = sim.getBoundingClientRect().height;
+        }
+        if (h > maxPrintableHeight) {
+          const ratio = Math.max(0.7, Math.floor((maxPrintableHeight / h) * 1000) / 1000);
+          sheet.style.setProperty("--print-zoom", String(ratio));
+        }
+
+        sim.remove();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", fitMarksheetToOneA4Page);
+      } else {
+        fitMarksheetToOneA4Page();
+      }
+      window.addEventListener("beforeprint", fitMarksheetToOneA4Page);
+    })();
+  </script>
+</body>
+</html>

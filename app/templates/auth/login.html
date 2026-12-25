@@ -6,21 +6,44 @@
 <div class="auth-page">
   <div class="auth-card">
     <div class="auth-header">
-      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GradeMate Logo" class="auth-logo">
+      <button type="button"
+              class="brand-logo-glow js-logo-preview-trigger auth-logo"
+              aria-label="Enlarge GradeMate logo preview"
+              title="Click to enlarge GradeMate logo"
+              style="width: 60px; height: 60px; margin: 0 auto var(--space-4);">
+        <img src="{{ url_for('static', filename='images/grademate-logo.jpg') }}" alt="GradeMate Logo">
+      </button>
       <h1 class="card-title" style="font-size: var(--font-size-xl); margin-bottom: var(--space-1);">Welcome Back</h1>
       <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Sign in to manage your academic records</p>
     </div>
 
-    <form method="POST" action="{{ url_for('auth.login') }}">
+    <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-group">
         <label for="email" class="form-label required">College Email</label>
-        <input type="email" id="email" name="email" class="form-control" placeholder="student@university.edu" required>
+        <input type="email" id="email" name="email" class="form-control" placeholder="student@university.edu" value="{{ form.email.data if form and form.email.data else '' }}" required autofocus>
+        {% if form and form.email.errors %}
+          <span style="display: block; font-size: var(--font-size-xs); color: var(--color-accent-rose); margin-top: var(--space-1);">
+            {{ form.email.errors[0] }}
+          </span>
+        {% endif %}
       </div>
 
       <div class="form-group">
         <label for="password" class="form-label required">Password</label>
         <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+        {% if form and form.password.errors %}
+          <span style="display: block; font-size: var(--font-size-xs); color: var(--color-accent-rose); margin-top: var(--space-1);">
+            {{ form.password.errors[0] }}
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-2);">
+        <label style="display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); cursor: pointer; user-select: none;">
+          <input type="checkbox" name="remember" id="remember" value="y" {% if form and form.remember.data %}checked{% endif %}>
+          <span>Remember me</span>
+        </label>
       </div>
 
       <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: var(--space-2);">

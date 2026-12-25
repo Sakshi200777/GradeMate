@@ -1,16 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"
+      data-user-id="{{ current_user.id if current_user and current_user.is_authenticated else 'guest' }}"
+      data-user-font-size="{{ user_font_size_percent|default(100) }}">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="GradeMate — Smart Academic Management Assistant for College Students">
+  <meta name="theme-color" content="#0e0f22">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GradeMate">
   <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
   <title>{% block title %}GradeMate — Smart Academic Assistant{% endblock %}</title>
 
-  <!-- Google Fonts: Inter -->
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="{{ url_for('landing.manifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='images/icon-192.png') }}">
+
+  <!-- Google Fonts: Dancing Script (Headings) & Inter (Body UI) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Design System CSS -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
@@ -19,16 +31,78 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/academic_bg.css') }}">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <!-- Restore saved font scale & resizable layout dimensions pre-paint to prevent layout shift -->
+  <script>
+    (function () {
+      try {
+        var rootEl = document.documentElement;
+        var userId = rootEl.getAttribute('data-user-id') || 'guest';
+        var serverPct = parseInt(rootEl.getAttribute('data-user-font-size') || '100', 10);
+        if (isNaN(serverPct)) serverPct = 100;
+        var pct = serverPct;
+        if (userId !== 'guest') {
+          pct = Math.min(200, Math.max(80, serverPct));
+          try { localStorage.setItem('grademate_font_size_u_' + userId, String(pct)); } catch (e) {}
+        } else {
+          pct = 100;
+        }
+        var scale = pct / 100;
+        var tier = pct < 95 ? 'compact' : pct < 125 ? 'standard' : pct < 155 ? 'large' : pct < 180 ? 'xlarge' : 'huge';
+        rootEl.style.setProperty('--font-scale', scale.toFixed(4));
+        rootEl.setAttribute('data-font-size-percent', String(pct));
+        rootEl.setAttribute('data-font-tier', tier);
+        window.__gmFontPercent = pct;
+        window.__gmFontScale = scale;
+        window.gmScaledFont = function (basePx) {
+          var s = Math.min(1.65, window.__gmFontScale || 1);
+          return Math.round((Number(basePx) || 12) * s * 10) / 10;
+        };
+      } catch (e) {}
+
+      try {
+        var raw = localStorage.getItem('grademate_layout_prefs');
+        if (!raw) return;
+        var prefs = JSON.parse(raw);
+        if (prefs.sidebarCollapsed && window.innerWidth > 768) {
+          document.documentElement.classList.add('is-sidebar-collapsed');
+          document.documentElement.style.setProperty('--sidebar-width', '74px');
+        } else if (prefs.sidebarWidth && typeof prefs.sidebarWidth === 'number') {
+          var sw = Math.min(400, Math.max(200, prefs.sidebarWidth));
+          document.documentElement.style.setProperty('--sidebar-width', sw + 'px');
+        }
+        if (prefs.contentWidth && typeof prefs.contentWidth === 'number') {
+          var cw = Math.max(720, prefs.contentWidth);
+          document.documentElement.style.setProperty('--content-max-width', cw + 'px');
+        } else if (prefs.contentWidth === '100%') {
+          document.documentElement.style.setProperty('--content-max-width', '100%');
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Lucide Icons -->
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
 
+  <!-- Chart.js 4.x for Modern Interactive Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script>
+    if (window.Chart && window.Chart.defaults && window.Chart.defaults.font && window.gmScaledFont) {
+      window.Chart.defaults.font.size = window.gmScaledFont(12);
+    }
+  </script>
+
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <!-- Interactive 3D Academic Environment Background -->
+  {% include "partials/academic_bg.html" %}
+
+  <!-- Ambient Cursor-Following Soft Glow -->
+  <div id="cursorGlow" class="cursor-glow" aria-hidden="true"></div>
+
   <!-- System Flash Messages Container -->
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
@@ -43,10 +117,33 @@
     {% endif %}
   {% endwith %}
 
+  <!-- Offline / Reconnect Status Pill (Hidden Unless Offline) -->
+  <div id="networkStatusBanner" class="network-status-banner" role="status" aria-live="polite" hidden>
+    <span class="network-dot"></span>
+    <span id="networkStatusText">You are offline. Reconnect to sync changes.</span>
+  </div>
+
   {% block body %}
     <!-- Public or Dashboard Page Content Injected Here -->
     {% block content %}{% endblock %}
   {% endblock %}
+
+  <!-- Global Click-to-Enlarge GradeMate Logo Preview Modal -->
+  <div id="logoPreviewOverlay"
+       class="logo-preview-overlay"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Enlarged GradeMate Logo Preview"
+       aria-hidden="true">
+    <div class="logo-preview-frame" id="logoPreviewFrame">
+      <img id="logoPreviewImg"
+           src="{{ url_for('static', filename='images/grademate-logo.jpg') }}"
+           alt="GradeMate Logo Enlarged Preview"
+           class="logo-preview-img"
+           title="Click logo again, click outside, or press Esc to close" />
+      <span class="logo-preview-hint">Click logo again or press Esc to return</span>
+    </div>
+  </div>
 
   <!-- Core JavaScript Module -->
   <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
@@ -58,6 +155,9 @@
       }
     });
   </script>
+  <!-- Professional Animation & Interactivity Engine -->
+  <script src="{{ url_for('static', filename='js/animations.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/academic_bg.js') }}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

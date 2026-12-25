@@ -1,0 +1,311 @@
+<!-- GradeMate Premium 3D Interactive Academic Environment Background -->
+<div id="academicBgStage" class="academic-bg-stage" aria-hidden="true">
+  <!-- Soft Multi-Tone Ambient Lighting Orbs (Purple, Violet, Electric Blue, Cyan) -->
+  <div class="academic-orb academic-orb-violet"></div>
+  <div class="academic-orb academic-orb-cyan"></div>
+  <div class="academic-orb academic-orb-indigo hide-on-mobile"></div>
+
+  <!-- Subtle 3D Architectural Perspective Horizon -->
+  <div class="academic-bg-grid"></div>
+
+  <!-- Center-Aligned Stage for Main Content Viewport (Never Overlaps Top Headings) -->
+  <div class="academic-center-stage">
+    <!-- 1. HERO 3D OBJECT: Isometric Graduation Cap on Stacked Books & Glass Platform -->
+    <div class="academic-obj-parallax pos-gradcap-stack depth-near"
+         data-depth="0.95" data-direction="-1" data-tilt="14" data-proximity-scale="0.10">
+      <div class="academic-obj-float" style="--float-dur: 10.5s; --float-delay: -1.8s; --float-y: -16px; --base-rz: -4deg; --sway-rz: 2.5deg; --base-rx: 6deg; --base-ry: 10deg;">
+        <div class="obj-3d-pedestal-wrap">
+          <svg viewBox="0 0 240 210" width="220" height="192" fill="none" xmlns="http://www.w3.org/2000/svg" class="hero-3d-svg">
+          <defs>
+            <linearGradient id="pedestalGlow" x1="20" y1="120" x2="220" y2="195" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.45"/>
+              <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#a855f7" stop-opacity="0.48"/>
+            </linearGradient>
+            <linearGradient id="bookCoverA" x1="55" y1="100" x2="175" y2="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4c1d95"/>
+              <stop offset="55%" stop-color="#2e1065"/>
+              <stop offset="100%" stop-color="#1e1b4b"/>
+            </linearGradient>
+            <linearGradient id="bookCoverB" x1="65" y1="80" x2="180" y2="128" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7c3aed"/>
+              <stop offset="65%" stop-color="#4338ca"/>
+              <stop offset="100%" stop-color="#1e1b4b"/>
+            </linearGradient>
+            <linearGradient id="capTop3D" x1="58" y1="18" x2="184" y2="86" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c084fc"/>
+              <stop offset="45%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#4f46e5"/>
+            </linearGradient>
+            <linearGradient id="capRim3D" x1="80" y1="62" x2="160" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#312e81"/>
+            </linearGradient>
+            <radialGradient id="orbViolet3D" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#f5d0fe"/>
+              <stop offset="45%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#3b0764"/>
+            </radialGradient>
+            <radialGradient id="cyanPlatformCore" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.72"/>
+              <stop offset="65%" stop-color="#8b5cf6" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Translucent Glass Isometric Platform -->
+          <polygon points="120,104 222,148 120,192 18,148" fill="url(#pedestalGlow)" stroke="#c084fc" stroke-opacity="0.65" stroke-width="1.4"/>
+          <polygon points="120,114 196,148 120,182 44,148" fill="rgba(14, 16, 40, 0.55)" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.2"/>
+          <ellipse cx="120" cy="146" rx="52" ry="22" fill="url(#cyanPlatformCore)"/>
+
+          <!-- Left Glass Cylinder & Floating Violet Orb -->
+          <path d="M36 144 C36 149 56 149 56 144 V166 C56 171 36 171 36 166 Z" fill="rgba(168, 85, 247, 0.16)" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
+          <ellipse cx="46" cy="144" rx="10" ry="4.5" fill="rgba(56, 189, 248, 0.25)" stroke="#e9d5ff" stroke-opacity="0.5" stroke-width="0.9"/>
+          <circle cx="46" cy="135" r="9.5" fill="url(#orbViolet3D)"/>
+
+          <!-- Right Glass Cylinder & Floating Violet Orb -->
+          <path d="M180 112 C180 117 200 117 200 112 V134 C200 139 180 139 180 134 Z" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+          <ellipse cx="190" cy="112" rx="10" ry="4.5" fill="rgba(168, 85, 247, 0.25)" stroke="#e9d5ff" stroke-opacity="0.5" stroke-width="0.9"/>
+          <circle cx="190" cy="103" r="8.5" fill="url(#orbViolet3D)"/>
+
+          <!-- Bottom Academic Book -->
+          <polygon points="120,108 178,132 124,158 66,134" fill="url(#bookCoverA)" stroke="#818cf8" stroke-opacity="0.45" stroke-width="1"/>
+          <polygon points="66,134 124,158 124,170 66,146" fill="#312e81" stroke="#6366f1" stroke-opacity="0.4" stroke-width="0.8"/>
+          <polygon points="124,158 178,132 178,144 124,170" fill="#e2e8f0" fill-opacity="0.82"/>
+
+          <!-- Middle Academic Book -->
+          <polygon points="122,88 176,112 120,138 64,114" fill="url(#bookCoverB)" stroke="#c084fc" stroke-opacity="0.55" stroke-width="1"/>
+          <polygon points="64,114 120,138 120,150 64,126" fill="#4c1d95" stroke="#a855f7" stroke-opacity="0.45" stroke-width="0.8"/>
+          <polygon points="120,138 176,112 176,124 120,150" fill="#cbd5e1" fill-opacity="0.85"/>
+
+          <!-- Top Academic Book -->
+          <polygon points="120,70 172,93 118,118 68,95" fill="url(#bookCoverA)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+          <polygon points="68,95 118,118 118,129 68,106" fill="#3b0764" stroke="#a855f7" stroke-opacity="0.5" stroke-width="0.8"/>
+          <polygon points="118,118 172,93 172,104 118,129" fill="#f1f5f9" fill-opacity="0.88"/>
+
+          <!-- Graduation Cap Crown & Mortarboard -->
+          <path d="M88 64 V86 C88 94 152 94 152 86 V64 Z" fill="url(#capRim3D)" stroke="#c4b5fd" stroke-width="1.2"/>
+          <polygon points="120,16 184,48 120,80 56,48" fill="url(#capTop3D)" stroke="#f3e8ff" stroke-opacity="0.85" stroke-width="1.4"/>
+          <circle cx="120" cy="48" r="4.5" fill="#e9d5ff" stroke="#38bdf8" stroke-width="1.2"/>
+          <!-- Glowing Cyan Tassel -->
+          <path d="M120 48 L82 65 L82 95" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="82,92 87,104 77,104" fill="#2dd4bf" stroke="#cffafe" stroke-width="0.8"/>
+        </svg>
+        </div>
+      </div>
+    </div>
+  </div> <!-- End .academic-center-stage -->
+
+  <!-- 2. HERO 3D OBJECT: Futuristic Holographic Report Card Panel (Mid-Right Zone) -->
+  <div class="academic-obj-parallax pos-hologram-report depth-near hide-on-mobile"
+       data-depth="1.05" data-direction="1" data-tilt="12" data-proximity-scale="0.09">
+    <div class="academic-obj-float" style="--float-dur: 11.5s; --float-delay: -3.2s; --float-y: -15px; --base-rz: 5deg; --sway-rz: -2.2deg; --base-rx: 6deg; --base-ry: -12deg;">
+      <div class="obj-glass-surface obj-holo-report">
+        <div class="holo-report-header">
+          <span class="holo-title">REPORT CARD</span>
+          <span class="holo-badge">AI VERIFIED</span>
+        </div>
+
+        <div class="holo-grade-row">
+          <div class="holo-avatar-dot cyan"></div>
+          <span class="holo-letter cyan">O</span>
+          <div class="holo-mini-bars"><span></span><span></span><span></span></div>
+          <span class="holo-pct">96%</span>
+        </div>
+
+        <div class="holo-grade-row">
+          <div class="holo-avatar-dot violet"></div>
+          <span class="holo-letter violet">A+</span>
+          <div class="holo-mini-bars"><span></span><span></span><span></span></div>
+          <span class="holo-pct">91%</span>
+        </div>
+
+        <div class="holo-grade-row amber">
+          <div class="holo-avatar-dot amber"></div>
+          <span class="holo-letter amber">A</span>
+          <div class="holo-mini-bars"><span></span><span></span><span></span></div>
+          <span class="holo-pct">82%</span>
+        </div>
+
+        <div class="holo-grade-row rose">
+          <div class="holo-avatar-dot rose"></div>
+          <span class="holo-letter rose">B+</span>
+          <div class="holo-mini-bars"><span></span><span></span><span></span></div>
+          <span class="holo-pct">74%</span>
+        </div>
+
+        <div class="holo-bottom-flare"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 3D Isometric Glowing CGPA Calculator (Top-Right Perimeter) -->
+  <div class="academic-obj-parallax pos-calculator depth-mid"
+       data-depth="0.82" data-direction="1" data-tilt="13" data-proximity-scale="0.09">
+    <div class="academic-obj-float" style="--float-dur: 9.2s; --float-delay: -1.5s; --float-y: -14px; --base-rz: 9deg; --sway-rz: 2.5deg; --base-rx: 8deg; --base-ry: -10deg;">
+      <div class="obj-glass-surface obj-calculator">
+        <div class="calc-3d-screen">
+          <div class="calc-3d-sub">SGPA / CGPA</div>
+          <div class="calc-3d-val">9.42</div>
+        </div>
+        <div class="calc-3d-keys">
+          <span class="calc-3d-key"></span><span class="calc-3d-key"></span><span class="calc-3d-key"></span><span class="calc-3d-key accent"></span>
+          <span class="calc-3d-key"></span><span class="calc-3d-key"></span><span class="calc-3d-key"></span><span class="calc-3d-key"></span>
+          <span class="calc-3d-key"></span><span class="calc-3d-key"></span><span class="calc-3d-key"></span><span class="calc-3d-key accent"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 3D CGPA Circular Progress Ring (Lower-Right Perimeter) -->
+  <div class="academic-obj-parallax pos-cgpa-ring depth-mid"
+       data-depth="0.78" data-direction="-1" data-tilt="11" data-proximity-scale="0.09">
+    <div class="academic-obj-float" style="--float-dur: 10s; --float-delay: -2.8s; --float-y: -12px; --base-rz: -4deg; --sway-rz: 3deg;">
+      <div class="obj-glass-surface obj-cgpa-ring">
+        <svg class="ring-svg-spin" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="ring3dGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a855f7"/>
+              <stop offset="50%" stop-color="#06b6d4"/>
+              <stop offset="100%" stop-color="#2dd4bf"/>
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.10)" stroke-width="7" fill="none"/>
+          <circle class="ring-svg-arc" cx="50" cy="50" r="42" stroke="url(#ring3dGrad)" stroke-width="7" stroke-linecap="round" fill="none"/>
+        </svg>
+        <div style="text-align: center; position: relative; z-index: 2;">
+          <div style="font-size: 9px; font-weight: 700; color: #c4b5fd; letter-spacing: 0.08em;">CGPA</div>
+          <div style="font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.05;">8.85</div>
+          <div style="font-size: 8.5px; color: #38bdf8; font-weight: 600;">/ 10.0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 3D Performance Bar Chart Card (Bottom-Left Zone) -->
+  <div class="academic-obj-parallax pos-barchart depth-near hide-on-mobile"
+       data-depth="0.92" data-direction="1" data-tilt="11" data-proximity-scale="0.08">
+    <div class="academic-obj-float" style="--float-dur: 8.8s; --float-delay: -3.4s; --float-y: -12px; --base-rz: -6deg; --sway-rz: 2deg; --base-rx: 6deg; --base-ry: 10deg;">
+      <div class="obj-glass-surface obj-barchart">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <span style="font-size: 9px; font-weight: 700; color: #e2e8f0; text-transform: uppercase;">SGPA Trend</span>
+          <span style="font-size: 9px; color: #2dd4bf; font-weight: 700;">+0.45 ↗</span>
+        </div>
+        <div class="bars-3d-wrap">
+          <div class="bar-3d-col" style="height: 56%;"></div>
+          <div class="bar-3d-col" style="height: 74%;"></div>
+          <div class="bar-3d-col" style="height: 64%;"></div>
+          <div class="bar-3d-col" style="height: 94%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 3D Floating SGPA Indicator Pill (Upper-Center-Right) -->
+  <div class="academic-obj-parallax pos-sgpa-pill depth-mid hide-on-laptop"
+       data-depth="0.58" data-direction="-1" data-tilt="9" data-proximity-scale="0.08">
+    <div class="academic-obj-float" style="--float-dur: 10.5s; --float-delay: -6.1s; --float-y: -11px; --base-rz: 4deg; --sway-rz: 2deg;">
+      <div class="obj-glass-surface obj-sgpa-pill">
+        <div style="width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(135deg, #8b5cf6, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);">Σ</div>
+        <div>
+          <div style="font-size: 8.5px; color: #cbd5e1; font-weight: 600;">SEM SGPA</div>
+          <div style="font-size: 13.5px; color: #ffffff; font-weight: 800;">9.20 <span style="font-size: 9px; color: #38bdf8;">/ 10</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Floating 3D Grade Crystal Tiles (O, A+, A, B) -->
+  <div class="academic-obj-parallax pos-grade-o depth-mid"
+       data-depth="0.72" data-direction="1" data-tilt="14" data-proximity-scale="0.11">
+    <div class="academic-obj-float" style="--float-dur: 8.2s; --float-delay: -2.0s; --float-y: -13px; --base-rz: -11deg; --sway-rz: 4deg;">
+      <div class="obj-glass-surface obj-grade-badge" style="border-color: rgba(192, 132, 252, 0.55);">
+        <span class="obj-grade-letter" style="color: #d8b4fe;">O</span>
+        <span class="obj-grade-pts">10.0 GP</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="academic-obj-parallax pos-grade-aplus depth-mid hide-on-laptop"
+       data-depth="0.68" data-direction="-1" data-tilt="14" data-proximity-scale="0.11">
+    <div class="academic-obj-float" style="--float-dur: 9.2s; --float-delay: -7.0s; --float-y: -12px; --base-rz: 10deg; --sway-rz: -3.5deg;">
+      <div class="obj-glass-surface obj-grade-badge" style="border-color: rgba(56, 189, 248, 0.55);">
+        <span class="obj-grade-letter" style="color: #38bdf8;">A+</span>
+        <span class="obj-grade-pts">9.0 GP</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="academic-obj-parallax pos-grade-a depth-far hide-on-mobile"
+       data-depth="0.48" data-direction="1" data-tilt="10" data-proximity-scale="0.09">
+    <div class="academic-obj-float" style="--float-dur: 11.4s; --float-delay: -3.8s; --float-y: -10px; --base-rz: 7deg; --sway-rz: 2.5deg;">
+      <div class="obj-glass-surface obj-grade-badge" style="border-color: rgba(52, 211, 153, 0.45);">
+        <span class="obj-grade-letter" style="color: #34d399;">A</span>
+        <span class="obj-grade-pts">8.0 GP</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="academic-obj-parallax pos-grade-bplus depth-far hide-on-laptop"
+       data-depth="0.42" data-direction="-1" data-tilt="10" data-proximity-scale="0.09">
+    <div class="academic-obj-float" style="--float-dur: 12.6s; --float-delay: -8.3s; --float-y: -10px; --base-rz: -8deg; --sway-rz: -2deg;">
+      <div class="obj-glass-surface obj-grade-badge" style="border-color: rgba(96, 165, 250, 0.45);">
+        <span class="obj-grade-letter" style="color: #60a5fa;">B</span>
+        <span class="obj-grade-pts">82%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Mathematical & Academic Formula Glass Panels -->
+  <div class="academic-obj-parallax pos-formula-1 depth-far hide-on-mobile"
+       data-depth="0.52" data-direction="-1" data-tilt="9" data-proximity-scale="0.07">
+    <div class="academic-obj-float" style="--float-dur: 10.8s; --float-delay: -4.6s; --float-y: -11px; --base-rz: -5deg; --sway-rz: 2deg;">
+      <div class="obj-glass-surface obj-formula-chip">
+        CGPA = &Sigma;(C<sub>i</sub> &times; GP<sub>i</sub>) / &Sigma;C<sub>i</sub>
+      </div>
+    </div>
+  </div>
+
+  <div class="academic-obj-parallax pos-formula-2 depth-far hide-on-laptop"
+       data-depth="0.44" data-direction="1" data-tilt="9" data-proximity-scale="0.07">
+    <div class="academic-obj-float" style="--float-dur: 13s; --float-delay: -2.4s; --float-y: -9px; --base-rz: 3deg; --sway-rz: -2deg;">
+      <div class="obj-glass-surface obj-formula-chip" style="color: #67e8f9;">
+        Eq % = CGPA &times; 10.0
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Floating 3D Geometric Glowing Academic Orbs (Depth Accents) -->
+  <div class="academic-obj-parallax pos-sphere-1 depth-mid hide-on-mobile"
+       data-depth="0.88" data-direction="-1" data-tilt="6" data-proximity-scale="0.14">
+    <div class="academic-obj-float" style="--float-dur: 7.8s; --float-delay: -1.1s; --float-y: -14px;">
+      <div class="obj-3d-sphere obj-3d-sphere-violet"><span>%</span></div>
+    </div>
+  </div>
+
+  <div class="academic-obj-parallax pos-sphere-2 depth-far hide-on-laptop"
+       data-depth="0.46" data-direction="1" data-tilt="6" data-proximity-scale="0.12">
+    <div class="academic-obj-float" style="--float-dur: 9.6s; --float-delay: -4.9s; --float-y: -12px;">
+      <div class="obj-3d-sphere obj-3d-sphere-cyan"><span>π</span></div>
+    </div>
+  </div>
+
+  <!-- 10. 3D Honors Seal (Bottom-Center) -->
+  <div class="academic-obj-parallax pos-certificate depth-far hide-on-laptop"
+       data-depth="0.54" data-direction="1" data-tilt="9">
+    <div class="academic-obj-float" style="--float-dur: 11.8s; --float-delay: -6.5s; --float-y: -12px; --base-rz: -3deg; --sway-rz: 2deg;">
+      <div class="obj-glass-surface obj-certificate">
+        <div style="width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #2dd4bf); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+          </svg>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 9px; font-weight: 800; color: #ffffff; margin-bottom: 4px;">HONORS SEAL</div>
+          <div class="folio-line" style="width: 85%; margin-bottom: 4px;"></div>
+          <div class="folio-line" style="width: 60%; margin-bottom: 0;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-shell">
+  <!-- Mobile Drawer Backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-header" style="justify-content: space-between; gap: 10px;">
+      <div class="sidebar-brand" style="min-width: 0; flex: 1;">
+        <button type="button"
+                class="brand-logo-glow js-logo-preview-trigger"
+                aria-label="Enlarge GradeMate logo preview"
+                title="Click to enlarge GradeMate logo">
+          <img src="{{ url_for('static', filename='images/grademate-logo.jpg') }}" alt="GradeMate Logo">
+        </button>
+        <a href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('landing.index') }}"
+           class="sidebar-brand-text"
+           style="display: flex; flex-direction: column; text-decoration: none; min-width: 0;">
+          <span style="font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: #ffffff;">GradeMate</span>
+          <span style="font-size: 0.65rem; color: #a78bfa; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;">Academic Suite</span>
+        </a>
+      </div>
+      <button type="button"
+              id="desktopSidebarCollapseBtn"
+              class="btn btn-ghost btn-sm desktop-sidebar-collapse-btn"
+              title="Collapse / Expand Sidebar"
+              aria-label="Collapse or expand navigation sidebar"
+              style="padding: 6px; min-width: 32px; min-height: 32px; color: #c4b5fd;">
+        <i data-lucide="panel-left-close" style="width: 17px; height: 17px;"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-title">Main Navigation</span>
+      {% if current_user.is_authenticated %}
+        <!-- 1. Dashboard -->
+        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+      {% else %}
+        <a href="{{ url_for('landing.index') }}" class="nav-item">
+          <i data-lucide="home"></i>
+          <span>Public Home</span>
+        </a>
+      {% endif %}
+
+      <!-- 2. GPA Calculator -->
+      <a href="{{ url_for('calculator.index') }}" class="nav-item {% if active_page == 'calculator' %}active{% endif %}">
+        <i data-lucide="calculator"></i>
+        <span>GPA Calculator</span>
+      </a>
+
+      {% if current_user.is_authenticated %}
+        <!-- 3. Analytics -->
+        <a href="{{ url_for('reports.index') }}" class="nav-item {% if active_page == 'reports' %}active{% endif %}">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Analytics</span>
+        </a>
+      {% endif %}
+
+      <!-- 4. What-If Planner -->
+      <a href="{{ url_for('planner.index') }}" class="nav-item {% if active_page == 'planner' %}active{% endif %}">
+        <i data-lucide="target"></i>
+        <span>What-If Planner</span>
+      </a>
+
+      {% if current_user.is_authenticated %}
+        <!-- 5. Semesters -->
+        <a href="{{ url_for('semesters.index') }}" class="nav-item {% if active_page == 'semesters' %}active{% endif %}">
+          <i data-lucide="book-open"></i>
+          <span>Semesters</span>
+        </a>
+
+        <!-- 6. My Profile -->
+        <a href="{{ url_for('profile.index') }}" class="nav-item {% if active_page == 'profile' %}active{% endif %}">
+          <i data-lucide="user"></i>
+          <span>My Profile</span>
+        </a>
+
+        <!-- 7. To-Do List -->
+        <a href="{{ url_for('todos.index') }}" class="nav-item {% if active_page == 'todos' %}active{% endif %}">
+          <i data-lucide="check-square"></i>
+          <span>To-Do List</span>
+        </a>
+
+        <!-- 8. To-Do List Progress -->
+        <a href="{{ url_for('todos.progress') }}" class="nav-item {% if active_page == 'todos_progress' %}active{% endif %}">
+          <i data-lucide="award"></i>
+          <span>To-Do List Progress</span>
+        </a>
+
+        <span class="nav-section-title" style="margin-top: var(--space-4);">System</span>
+        <!-- Settings -->
+        <a href="{{ url_for('settings.index') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      {% if current_user.is_authenticated %}
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 8px 10px; background: rgba(139, 92, 246, 0.08); border-radius: var(--radius-md); border: 1px solid rgba(139, 92, 246, 0.15); margin-bottom: var(--space-2);">
+          <a href="{{ url_for('profile.index') }}" style="display: flex; align-items: center; gap: var(--space-2); overflow: hidden; text-decoration: none;" title="View Student Profile">
+            {% if current_user.avatar_url %}
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.full_name }}" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #8b5cf6; flex-shrink: 0;" />
+            {% else %}
+              <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; color: #fff; flex-shrink: 0;">
+                {{ current_user.initials }}
+              </div>
+            {% endif %}
+            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <div style="font-size: 0.8125rem; font-weight: 600; color: #f8fafc; line-height: 1.2;">{{ current_user.full_name }}</div>
+              <div style="font-size: 0.6875rem; color: #a78bfa; overflow: hidden; text-overflow: ellipsis;">{{ current_user.display_roll_number }}</div>
+            </div>
+          </a>
+          <a href="{{ url_for('auth.logout') }}" style="color: #f87171; padding: 4px; display: flex; align-items: center;" title="Sign Out">
+            <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          </a>
+        </div>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="nav-item">
+          <i data-lucide="log-in"></i>
+          <span>Sign In</span>
+        </a>
+        <a href="{{ url_for('auth.register') }}" class="nav-item" style="color: #a78bfa;">
+          <i data-lucide="user-plus"></i>
+          <span>Get Started</span>
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Draggable Sidebar Right Border Handle -->
+    <div id="sidebarResizeHandle"
+         class="sidebar-resize-handle"
+         role="separator"
+         aria-orientation="vertical"
+         aria-label="Resize navigation sidebar"
+         tabindex="0"
+         title="Drag to resize sidebar • Double-click to reset"></div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="app-main" id="appMain">
+    <header class="app-topbar">
+      <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+        <button id="sidebarToggle" class="btn btn-ghost btn-sm mobile-sidebar-toggle" aria-label="Toggle Navigation Sidebar" style="min-width: 40px; min-height: 40px; padding: 6px;">
+          <i data-lucide="menu"></i>
+        </button>
+        <button type="button"
+                class="mobile-topbar-logo js-logo-preview-trigger"
+                aria-label="Enlarge GradeMate logo preview"
+                title="Click to enlarge GradeMate logo">
+          <img src="{{ url_for('static', filename='images/grademate-logo.jpg') }}" alt="GradeMate Logo">
+        </button>
+        <h2 style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;">
+          {% block topbar_title %}Academic Overview{% endblock %}
+        </h2>
+      </div>
+
+      <div class="topbar-actions" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+        <button id="pwaInstallBtn" type="button" class="btn btn-outline btn-sm btn-pwa-install" hidden title="Install GradeMate App">
+          <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+          <span class="install-label">Install App</span>
+        </button>
+        <button id="resetLayoutBtn" type="button" class="btn-layout-reset" title="Reset sidebar & content layout widths to default" aria-label="Reset Layout">
+          <i data-lucide="rotate-ccw" style="width: 13px; height: 13px;"></i>
+          <span class="reset-label">Reset Layout</span>
+        </button>
+        {% if current_user.is_authenticated %}
+          <span class="badge badge-info topbar-scale-badge" style="font-size: var(--font-size-xs); background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3);">
+            Gurugram 10.0 CBCS
+          </span>
+          <a href="{{ url_for('profile.index') }}" class="topbar-profile-pill" style="display: flex; align-items: center; gap: 8px; text-decoration: none; padding: 4px 8px; border-radius: var(--radius-full); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(139, 92, 246, 0.15);" title="View Profile">
+            {% if current_user.avatar_url %}
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.full_name }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;" />
+            {% else %}
+              <div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 700; color: #fff;">
+                {{ current_user.initials }}
+              </div>
+            {% endif %}
+            <span class="topbar-user-name" style="font-size: var(--font-size-sm); color: #f8fafc; font-weight: 500;">
+              {{ current_user.full_name }}
+            </span>
+          </a>
+          <a href="{{ url_for('semesters.new_semester') }}" class="btn btn-primary btn-sm topbar-add-sem-btn" style="box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);">
+            <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+            <span>Add Semester</span>
+          </a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Sign In</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="app-content" id="appContent">
+      <div class="app-content-frame" id="appContentFrame">
+        {% block app_content %}
+          {% block content %}{% endblock %}
+        {% endblock %}
+        <!-- Optional Main Content Right Width Resize Handle -->
+        <div id="contentResizeHandle"
+             class="content-resize-handle"
+             role="separator"
+             aria-orientation="vertical"
+             aria-label="Adjust main content width"
+             tabindex="0"
+             title="Drag to adjust content width • Double-click for full width"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (Visible <= 767px for Easy One-Handed Access) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Primary Navigation">
+    <a href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('landing.index') }}"
+       class="mobile-nav-tab {% if active_page == 'dashboard' %}is-active{% endif %}">
+      <i data-lucide="{{ 'layout-dashboard' if current_user.is_authenticated else 'home' }}"></i>
+      <span>{{ 'Dashboard' if current_user.is_authenticated else 'Home' }}</span>
+    </a>
+
+    <a href="{{ url_for('calculator.index') }}"
+       class="mobile-nav-tab {% if active_page == 'calculator' %}is-active{% endif %}">
+      <i data-lucide="calculator"></i>
+      <span>Calculator</span>
+    </a>
+
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('reports.index') }}"
+         class="mobile-nav-tab {% if active_page == 'reports' %}is-active{% endif %}">
+        <i data-lucide="bar-chart-3"></i>
+        <span>Analytics</span>
+      </a>
+
+      <a href="{{ url_for('semesters.index') }}"
+         class="mobile-nav-tab {% if active_page == 'semesters' %}is-active{% endif %}">
+        <i data-lucide="book-open"></i>
+        <span>Semesters</span>
+      </a>
+    {% else %}
+      <a href="{{ url_for('planner.index') }}"
+         class="mobile-nav-tab {% if active_page == 'planner' %}is-active{% endif %}">
+        <i data-lucide="target"></i>
+        <span>Planner</span>
+      </a>
+
+      <a href="{{ url_for('auth.login') }}"
+         class="mobile-nav-tab">
+        <i data-lucide="log-in"></i>
+        <span>Sign In</span>
+      </a>
+    {% endif %}
+
+    <button type="button"
+            id="mobileMoreBtn"
+            class="mobile-nav-tab {% if active_page in ['planner', 'profile', 'todos', 'todos_progress', 'settings'] %}is-active{% endif %}"
+            aria-expanded="false"
+            aria-controls="mobileMoreSheet">
+      <i data-lucide="grid"></i>
+      <span>More</span>
+    </button>
+  </nav>
+
+  <!-- Mobile Slide-Up "More" Navigation Drawer -->
+  <div id="mobileMoreBackdrop" class="mobile-more-backdrop" aria-hidden="true"></div>
+  <section id="mobileMoreSheet" class="mobile-more-sheet" aria-label="More Academic Tools" aria-hidden="true">
+    <div class="mobile-more-handle"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+      <div>
+        <h3 style="font-size: 1.35rem; margin: 0; color: #ffffff;">More Academic Tools</h3>
+        <p style="font-size: 0.75rem; color: #94a3b8; margin: 2px 0 0 0;">Quick access across GradeMate</p>
+      </div>
+      <button type="button" id="mobileMoreCloseBtn" class="btn btn-ghost btn-sm" aria-label="Close More Menu" style="min-width: 40px; min-height: 40px;">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="mobile-more-grid">
+      <a href="{{ url_for('planner.index') }}" class="mobile-more-tile {% if active_page == 'planner' %}is-active{% endif %}">
+        <i data-lucide="target"></i>
+        <span>What-If Planner</span>
+      </a>
+
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('profile.index') }}" class="mobile-more-tile {% if active_page == 'profile' %}is-active{% endif %}">
+          <i data-lucide="user"></i>
+          <span>My Profile</span>
+        </a>
+
+        <a href="{{ url_for('todos.index') }}" class="mobile-more-tile {% if active_page == 'todos' %}is-active{% endif %}">
+          <i data-lucide="check-square"></i>
+          <span>To-Do List</span>
+        </a>
+
+        <a href="{{ url_for('todos.progress') }}" class="mobile-more-tile {% if active_page == 'todos_progress' %}is-active{% endif %}">
+          <i data-lucide="award"></i>
+          <span>To-Do Progress</span>
+        </a>
+
+        <a href="{{ url_for('settings.index') }}" class="mobile-more-tile {% if active_page == 'settings' %}is-active{% endif %}">
+          <i data-lucide="settings"></i>
+          <span>Settings & Font</span>
+        </a>
+
+        <a href="{{ url_for('semesters.new_semester') }}" class="mobile-more-tile">
+          <i data-lucide="plus-circle"></i>
+          <span>Add Semester</span>
+        </a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="mobile-more-tile">
+          <i data-lucide="user-plus"></i>
+          <span>Create Account</span>
+        </a>
+      {% endif %}
+
+      <button type="button" id="mobileInstallAppBtn" class="mobile-more-tile" hidden>
+        <i data-lucide="smartphone"></i>
+        <span>Install App</span>
+      </button>
+
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('auth.logout') }}" class="mobile-more-tile is-danger">
+          <i data-lucide="log-out"></i>
+          <span>Sign Out</span>
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Compact iOS Add-to-Home-Screen Helper (shown on iOS tap) -->
+    <div id="iosInstallGuide" class="ios-install-guide" hidden>
+      <strong style="color: #ffffff; display: block; margin-bottom: 4px;">Install GradeMate on iPhone / iPad</strong>
+      <span>Tap Safari's <strong>Share</strong> icon, then choose <strong>"Add to Home Screen"</strong> to launch GradeMate as a full-screen app.</span>
+    </div>
+  </section>
+</div>
+{% endblock %}

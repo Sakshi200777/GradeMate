@@ -10,12 +10,52 @@
   .grid-cols-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* Disable optional content resizer on tablet/smaller viewports */
+  .content-resize-handle {
+    display: none !important;
+  }
+
+  .app-content-frame {
+    max-width: 100% !important;
+  }
+
+  .btn-layout-reset .reset-label {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
   /* Layout modifications */
+  .mobile-sidebar-toggle {
+    display: inline-flex !important;
+  }
+
+  .desktop-sidebar-collapse-btn {
+    display: none !important;
+  }
+
+  .mobile-topbar-logo {
+    display: inline-flex;
+  }
+
+  .sidebar-resize-handle,
+  .content-resize-handle,
+  .btn-layout-reset,
+  .topbar-scale-badge,
+  .topbar-add-sem-btn {
+    display: none !important;
+  }
+
+  .topbar-user-name {
+    display: none;
+  }
+
   .app-sidebar {
+    width: min(82vw, 290px) !important;
     transform: translateX(-100%);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
   .app-sidebar.is-open {
@@ -23,15 +63,21 @@
   }
 
   .app-main {
-    margin-left: 0;
+    margin-left: 0 !important;
+    width: 100% !important;
   }
 
   .app-topbar {
-    padding: 0 var(--space-4);
+    padding: 8px 14px;
+    min-height: 56px;
   }
 
   .app-content {
-    padding: var(--space-4);
+    padding: 18px 14px calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .app-content-frame {
+    max-width: 100% !important;
   }
 
   /* Grid adaptations */
@@ -45,12 +91,469 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-3);
+    margin-bottom: 18px;
+  }
+
+  /* Touch-Friendly Buttons & Inputs on Mobile */
+  .btn,
+  .form-control,
+  .form-select {
+    min-height: 44px;
+  }
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  /* Mobile Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    background: rgba(12, 13, 34, 0.92);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-top: 1px solid rgba(168, 85, 247, 0.28);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgba(3, 4, 16, 0.75);
+  }
+
+  .mobile-nav-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    min-height: 50px;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .mobile-nav-tab svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .mobile-nav-tab span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .mobile-nav-tab.is-active {
+    color: #ffffff;
+    background: rgba(139, 92, 246, 0.18);
+  }
+
+  .mobile-nav-tab.is-active svg {
+    color: #c084fc;
+  }
+
+  /* Mobile Slide-Up "More" Sheet */
+  .mobile-more-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: rgba(5, 6, 16, 0.68);
+    backdrop-filter: blur(5px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .mobile-more-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mobile-more-sheet {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 140;
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 12px 18px calc(24px + env(safe-area-inset-bottom));
+    background: linear-gradient(160deg, rgba(20, 22, 48, 0.96), rgba(11, 12, 28, 0.98));
+    border-top: 1px solid rgba(168, 85, 247, 0.36);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.8);
+    transform: translateY(104%);
+    transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .mobile-more-sheet.is-open {
+    transform: translateY(0);
+  }
+
+  .mobile-more-handle {
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(196, 181, 253, 0.35);
+    margin: 0 auto 12px;
+  }
+
+  .mobile-more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mobile-more-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 12px;
+    min-height: 50px;
+    border-radius: 14px;
+    background: rgba(139, 92, 246, 0.10);
+    border: 1px solid rgba(168, 85, 247, 0.24);
+    color: #e2e8f0;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .mobile-more-tile svg {
+    width: 18px;
+    height: 18px;
+    color: #a78bfa;
+    flex-shrink: 0;
+  }
+
+  .mobile-more-tile.is-active {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.32), rgba(99, 102, 241, 0.24));
+    border-color: #a855f7;
+    color: #ffffff;
+  }
+
+  .mobile-more-tile.is-danger {
+    background: rgba(239, 68, 68, 0.10);
+    border-color: rgba(239, 68, 68, 0.28);
+    color: #fca5a5;
+  }
+
+  .mobile-more-tile.is-danger svg {
+    color: #f87171;
+  }
+
+  .ios-install-guide {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-size: 0.8125rem;
+    color: #e0f2fe;
+    line-height: 1.45;
+  }
+
+  .toast-container {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    right: 12px;
+    left: 12px;
   }
 
   /* Tables */
   .table th,
   .table td {
-    padding: var(--space-3);
+    padding: 10px 8px;
     font-size: var(--font-size-xs);
+  }
+
+  /* Responsive Vertical Touch Card Layout for GPA Calculator & Semester Form Tables */
+  #calcTable thead,
+  #coursesTable thead {
+    display: none;
+  }
+
+  #calcTable tbody,
+  #coursesTable tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  #calcTable tr.calc-row,
+  #coursesTable tr.course-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(16, 18, 42, 0.72);
+    border: 1px solid rgba(168, 85, 247, 0.28);
+  }
+
+  #calcTable tr.calc-row td,
+  #coursesTable tr.course-row td {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    text-align: left !important;
+    min-width: 0;
+  }
+
+  #calcTable tr.calc-row td::before,
+  #coursesTable tr.course-row td::before {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #a78bfa;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  #calcTable tr.calc-row td:nth-child(1) { grid-column: 1 / -1; }
+  #calcTable tr.calc-row td:nth-child(1)::before { content: "Subject Name *"; }
+  #calcTable tr.calc-row td:nth-child(2)::before { content: "Subject Code"; }
+  #calcTable tr.calc-row td:nth-child(3)::before { content: "Marks Obtained"; }
+  #calcTable tr.calc-row td:nth-child(4)::before { content: "Max Marks"; }
+  #calcTable tr.calc-row td:nth-child(5)::before { content: "Credits"; }
+  #calcTable tr.calc-row td:nth-child(6)::before { content: "Auto Grade & GP"; }
+  #calcTable tr.calc-row td:nth-child(7)::before { content: "Credit Points"; }
+  #calcTable tr.calc-row td:nth-child(8) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-top: 6px;
+    border-top: 1px solid rgba(139, 92, 246, 0.14);
+  }
+  #calcTable tr.calc-row td:nth-child(8)::before { content: ""; display: none; }
+
+  #coursesTable tr.course-row td:nth-child(2) { grid-column: 1 / -1; order: -1; }
+  #coursesTable tr.course-row td:nth-child(1)::before { content: "Course Code"; }
+  #coursesTable tr.course-row td:nth-child(2)::before { content: "Course Title *"; }
+  #coursesTable tr.course-row td:nth-child(3)::before { content: "Marks Obtained"; }
+  #coursesTable tr.course-row td:nth-child(4)::before { content: "Max Marks"; }
+  #coursesTable tr.course-row td:nth-child(5)::before { content: "Credits *"; }
+  #coursesTable tr.course-row td:nth-child(6) { grid-column: 1 / -1; }
+  #coursesTable tr.course-row td:nth-child(6)::before { content: "Grade Awarded *"; }
+  #coursesTable tr.course-row td:nth-child(7) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-top: 6px;
+    border-top: 1px solid rgba(139, 92, 246, 0.14);
+  }
+  #coursesTable tr.course-row td:nth-child(7)::before { content: ""; display: none; }
+
+  /* Responsive Vertical Card Stack for Semester Records 8-Column Table */
+  .sem-records-table thead {
+    display: none;
+  }
+  .sem-records-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 10px 4px;
+  }
+  .sem-records-table tbody tr.sem-record-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(16, 18, 42, 0.72);
+    border: 1px solid rgba(168, 85, 247, 0.28);
+  }
+  .sem-records-table tbody tr.sem-record-row td {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border: none;
+    text-align: left !important;
+    min-width: 0;
+  }
+  .sem-records-table tbody tr.sem-record-row td::before {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #a78bfa;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(2) {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(1)::before { content: "Course Code"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(2)::before { content: "Course Name"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(3)::before { content: "Marks Obtained"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(4)::before { content: "Maximum Marks"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(5)::before { content: "Credits"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(6)::before { content: "Grade"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(7)::before { content: "Grade Point"; }
+  .sem-records-table tbody tr.sem-record-row td:nth-child(8)::before { content: "Credit Points"; }
+  .sem-records-table tfoot tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+  .sem-records-table tfoot td {
+    text-align: left !important;
+    padding: 2px 0;
+    border: none;
+  }
+  .sem-records-table tfoot td[colspan="2"] {
+    grid-column: 1 / -1;
+  }
+
+  /* Mobile Collapsible Dashboard Secondary Log */
+  .mobile-collapse-toggle {
+    display: inline-flex !important;
+  }
+  .mobile-collapsible-body.is-collapsed-mobile {
+    display: none;
+  }
+
+  /* Public Landing Header & Actions Mobile Wrap */
+  .public-header {
+    height: auto;
+    min-height: var(--header-height);
+    padding: 8px 0;
+  }
+  .public-header-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .hero-actions .btn {
+    width: 100%;
+  }
+}
+
+/* Small Phone Fine-Tuning (320px - 480px) */
+@media (max-width: 480px) {
+  .app-content {
+    padding: 14px 10px calc(84px + env(safe-area-inset-bottom));
+  }
+  .card-body,
+  .futuristic-card,
+  .stat-card {
+    padding: 16px 14px;
+  }
+  .card-header {
+    padding: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .welcome-banner {
+    padding: 16px 14px;
+  }
+  .btn-pwa-install .install-label {
+    display: none;
+  }
+  .chart-container {
+    min-height: 220px;
+  }
+  .mobile-more-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Global Font Scale Adaptive Layout Protection (125% - 200%+)
+   ========================================================================== */
+html[data-font-tier="large"] .grid-cols-4,
+html[data-font-tier="large"] .quick-actions-grid,
+html[data-font-tier="large"] .yearwise-grid,
+html[data-font-tier="large"] .yw-preset-grid {
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+html[data-font-tier="xlarge"] .grid-cols-4,
+html[data-font-tier="xlarge"] .grid-cols-3,
+html[data-font-tier="xlarge"] .quick-actions-grid,
+html[data-font-tier="xlarge"] .yearwise-grid,
+html[data-font-tier="xlarge"] .yw-preset-grid,
+html[data-font-tier="huge"] .grid-cols-4,
+html[data-font-tier="huge"] .grid-cols-3,
+html[data-font-tier="huge"] .quick-actions-grid,
+html[data-font-tier="huge"] .yearwise-grid,
+html[data-font-tier="huge"] .yw-preset-grid {
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+
+html[data-font-tier="xlarge"] .grid-cols-2,
+html[data-font-tier="xlarge"] .dashboard-split-grid,
+html[data-font-tier="xlarge"] .goal-simulator-grid,
+html[data-font-tier="xlarge"] .yw-results-layout {
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+}
+
+html[data-font-tier="huge"] .grid-cols-2,
+html[data-font-tier="huge"] .dashboard-split-grid,
+html[data-font-tier="huge"] .goal-simulator-grid,
+html[data-font-tier="huge"] .yw-results-layout,
+html[data-font-tier="huge"] .dashboard-overview-grid,
+html[data-font-tier="xlarge"] .dashboard-overview-grid {
+  grid-template-columns: 1fr;
+}
+
+html[data-font-tier="xlarge"] .dashboard-donut-col,
+html[data-font-tier="huge"] .dashboard-donut-col {
+  border-right: none;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15);
+  padding-bottom: var(--space-5);
+}
+
+html[data-font-tier="huge"] .dashboard-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+html[data-font-tier="xlarge"] .app-content,
+html[data-font-tier="huge"] .app-content {
+  padding: 20px 24px;
+}
+
+html[data-font-tier="xlarge"] .app-topbar,
+html[data-font-tier="huge"] .app-topbar {
+  padding: 10px 20px;
+}
+
+html[data-font-tier="huge"] .nav-item {
+  padding: 0.5rem 0.65rem;
+  gap: 8px;
+}
+
+html[data-font-tier="huge"] .nav-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 769px) {
+  html[data-font-tier="xlarge"] .app-sidebar {
+    min-width: 280px;
+  }
+  html[data-font-tier="huge"] .app-sidebar {
+    min-width: 300px;
   }
 }

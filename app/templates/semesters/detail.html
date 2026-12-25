@@ -1,0 +1,187 @@
+{% extends "app_layout.html" %}
+
+{% set active_page = "semesters" %}
+{% block title %}Semester {{ semester.semester_number }} Details — GradeMate{% endblock %}
+{% block topbar_title %}Semester {{ semester.semester_number }} Details{% endblock %}
+
+{% block app_content %}
+<div class="page-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6);">
+  <div>
+    <div style="display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1);">
+      <a href="{{ url_for('semesters.index') }}" style="font-size: var(--font-size-sm); color: var(--color-text-secondary); text-decoration: none;">&larr; All Semesters</a>
+    </div>
+    <h1 class="page-title">{{ semester.academic_term or ('Semester ' ~ semester.semester_number) }}</h1>
+    <p class="page-subtitle">Detailed subject-by-subject transcript breakdown and earned credit-points.</p>
+  </div>
+
+  <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
+    <a href="{{ url_for('reports.print_transcript', semester=semester.semester_number) }}" target="_blank" class="btn btn-secondary">
+      <i data-lucide="printer" style="width: 16px; height: 16px;"></i>
+      <span>Print Statement</span>
+    </a>
+    <a href="{{ url_for('semesters.edit_semester', semester_id=semester.id) }}" class="btn btn-secondary">
+      <i data-lucide="edit-2" style="width: 16px; height: 16px;"></i>
+      <span>Edit Semester</span>
+    </a>
+    <form method="POST" action="{{ url_for('semesters.delete_semester', semester_id=semester.id) }}" onsubmit="return confirm('Are you sure you want to delete Semester {{ semester.semester_number }}? This cannot be undone.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger">
+        <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+        <span>Delete</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Semester Summary Metrics -->
+<div class="grid grid-cols-4" style="gap: var(--space-4); margin-bottom: var(--space-8);">
+  <div class="stat-card">
+    <span class="stat-label">Semester SGPA</span>
+    <div style="display: flex; align-items: baseline; gap: var(--space-2);">
+      <span class="stat-value" style="color: var(--color-brand-primary);">{{ "%.2f"|format(semester.sgpa) }}</span>
+      <span style="font-size: var(--font-size-sm); color: var(--color-text-muted);">/ {{ '10.0' if scale != 'us_4' else '4.0' }}</span>
+    </div>
+    <span class="stat-caption">
+      Marks-Based: (Obtained / Max) &times; {{ '10' if scale != 'us_4' else '4' }}
+    </span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Total Marks Secured</span>
+    <span class="stat-value" style="font-size: var(--font-size-2xl); color: #38bdf8;">
+      {% if semester.total_max_marks and semester.total_max_marks > 0 %}
+        {{ "%.0f"|format(semester.total_marks_obtained) if semester.total_marks_obtained % 1 == 0 else "%.1f"|format(semester.total_marks_obtained) }} / {{ "%.0f"|format(semester.total_max_marks) if semester.total_max_marks % 1 == 0 else "%.1f"|format(semester.total_max_marks) }}
+      {% else %}
+        0 / 0
+      {% endif %}
+    </span>
+    <span class="stat-caption">
+      Across {{ semester.subjects|length }} subject{{ 's' if semester.subjects|length != 1 else '' }}
+    </span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Marks Percentage</span>
+    <div style="display: flex; align-items: baseline; gap: var(--space-2);">
+      <span class="stat-value" style="color: #059669;">{{ "%.2f"|format(semester.marks_percentage or 0) }}%</span>
+    </div>
+    <span class="stat-caption">
+      (Total Obtained / Max Marks) &times; 100
+    </span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Academic Standing</span>
+    <div>
+      {% if semester.failed_count and semester.failed_count > 0 %}
+        <span class="badge badge-warning" style="font-size: 0.8125rem; font-weight: 700;">
+          Reappear ({{ semester.failed_count }} backlog)
+        </span>
+      {% else %}
+        <span class="badge badge-success" style="font-size: 0.8125rem; font-weight: 700;">
+          Clean Pass (All Clear)
+        </span>
+      {% endif %}
+    </div>
+    <span class="stat-caption">
+      {{ semester.subjects|length }} courses evaluated
+    </span>
+  </div>
+</div>
+
+<!-- Subject Transcript Table -->
+<div class="card" style="margin-bottom: var(--space-8);">
+  <div class="card-header">
+    <h3 class="card-title">Enrolled Courses & Marks Evaluation</h3>
+    <span class="badge badge-info">{{ semester.subjects|length }} Courses Recorded</span>
+  </div>
+
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width: 14%;">Course Code</th>
+          <th style="width: 32%;">Course Title</th>
+          <th style="width: 14%; text-align: right;">Marks Obtained</th>
+          <th style="width: 14%; text-align: right;">Maximum Marks</th>
+          <th style="width: 13%; text-align: right;">Percentage</th>
+          <th style="width: 13%; text-align: center;">Result Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in semester.subjects %}
+          {% set max_m_val = (sub.max_marks if sub.max_marks is not none else 100)|float %}
+          {% if sub.marks_obtained is not none %}
+            {% set obt_val = sub.marks_obtained|float %}
+            {% set sub_pct_val = ((obt_val / max_m_val) * 100.0) if max_m_val > 0 else 0.0 %}
+            {% set sub_pass = sub_pct_val >= 40.0 %}
+          {% else %}
+            {% set obt_val = none %}
+            {% set sub_pct_val = none %}
+            {% set sub_pass = sub.is_pass %}
+          {% endif %}
+          <tr>
+            <td><code>{{ sub.course_code or '—' }}</code></td>
+            <td>
+              <strong>{{ sub.course_name }}</strong>
+              {% if sub.subject_type and sub.subject_type != 'Theory' %}
+                <span class="badge" style="font-size: 0.625rem; margin-left: 6px; background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3);">{{ sub.subject_type }}</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right; font-weight: 600; color: #38bdf8;">
+              {% if obt_val is not none %}
+                {{ "%.0f"|format(obt_val) if obt_val % 1 == 0 else "%.1f"|format(obt_val) }}
+              {% else %}
+                <span style="color: var(--color-text-muted); font-style: italic; font-size: var(--font-size-xs);">—</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right; color: var(--color-text-secondary);">
+              {{ "%.0f"|format(max_m_val) if max_m_val % 1 == 0 else "%.1f"|format(max_m_val) }}
+            </td>
+            <td style="text-align: right; font-weight: 700; color: #34d399;">
+              {% if sub_pct_val is not none %}
+                {{ "%.2f"|format(sub_pct_val) }}%
+              {% else %}
+                <span style="color: var(--color-text-muted);">—</span>
+              {% endif %}
+            </td>
+            <td style="text-align: center;">
+              {% if sub_pass %}
+                <span class="badge badge-success" style="font-size: 0.6875rem;">Pass ({{ sub.grade_letter }})</span>
+              {% else %}
+                <span class="badge badge-danger" style="font-size: 0.6875rem;">Fail ({{ sub.grade_letter }})</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background-color: var(--color-bg-canvas); font-weight: 700;">
+          <td colspan="2">Semester Aggregates:</td>
+          <td style="text-align: right; color: #38bdf8;">
+            {% if semester.total_max_marks and semester.total_max_marks > 0 %}
+              {{ "%.0f"|format(semester.total_marks_obtained) if semester.total_marks_obtained % 1 == 0 else "%.1f"|format(semester.total_marks_obtained) }}
+            {% else %}
+              0
+            {% endif %}
+          </td>
+          <td style="text-align: right;">
+            {% if semester.total_max_marks and semester.total_max_marks > 0 %}
+              {{ "%.0f"|format(semester.total_max_marks) if semester.total_max_marks % 1 == 0 else "%.1f"|format(semester.total_max_marks) }}
+            {% else %}
+              0
+            {% endif %}
+          </td>
+          <td style="text-align: right; color: #34d399;">
+            {{ "%.2f"|format(semester.marks_percentage or 0) }}%
+          </td>
+          <td style="text-align: center; color: var(--color-brand-primary);">
+            SGPA: {{ "%.2f"|format(semester.sgpa) }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
